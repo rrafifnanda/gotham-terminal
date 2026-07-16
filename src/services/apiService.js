@@ -1,9 +1,15 @@
-// ponytail: Real API integration service with robust mock data fallbacks
+// ponytail: Real API integration service with robust mock data fallbacks and environment configuration
 import { mockOverview } from '../mock/mockOverview';
 import { mockMarket } from '../mock/mockMarket';
 import { mockNews } from '../mock/mockNews';
 import { mockOnchain } from '../mock/mockOnchain';
 import { mockScreener } from '../mock/mockScreener';
+
+// API Base URLs loaded from environment variables
+const COINGECKO_BASE = import.meta.env.VITE_COINGECKO_API_URL || 'https://api.coingecko.com/api/v3';
+const CCDATA_BASE = import.meta.env.VITE_CCDATA_API_URL || 'https://min-api.cryptocompare.com';
+const ALTERNATIVE_BASE = import.meta.env.VITE_ALTERNATIVE_API_URL || 'https://api.alternative.me';
+const HYPERLIQUID_BASE = import.meta.env.VITE_HYPERLIQUID_API_URL || 'https://api.hyperliquid.xyz';
 
 // Mapping coin symbols to CoinGecko API IDs
 const COIN_MAP = {
@@ -22,13 +28,13 @@ export const apiService = {
     try {
       // CoinGecko Markets for pricing and sparklines
       const cgRes = await fetch(
-        `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc&sparkline=true`
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc&sparkline=true`
       );
       if (!cgRes.ok) throw new Error('CoinGecko fetch failed');
       const cgData = await cgRes.json();
 
       // Alternative.me for Fear & Greed Index
-      const fngRes = await fetch('https://api.alternative.me/fng/');
+      const fngRes = await fetch(`${ALTERNATIVE_BASE}/fng/`);
       let fngData = mockOverview.fearGreedIndex;
       if (fngRes.ok) {
         const fngJson = await fngRes.json();
@@ -42,7 +48,7 @@ export const apiService = {
       }
 
       // CCData (CryptoCompare) News
-      const newsRes = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
+      const newsRes = await fetch(`${CCDATA_BASE}/data/v2/news/?lang=EN`);
       let latestNews = mockOverview.latestNews;
       if (newsRes.ok) {
         const newsJson = await newsRes.json();
@@ -103,7 +109,7 @@ export const apiService = {
   async getMarketStats() {
     try {
       const cgRes = await fetch(
-        `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc`
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc`
       );
       if (!cgRes.ok) throw new Error('CoinGecko watchlist fetch failed');
       const cgData = await cgRes.json();
@@ -124,7 +130,7 @@ export const apiService = {
       });
 
       // Fetch global dominance/stats
-      const globalRes = await fetch('https://api.coingecko.com/api/v3/global');
+      const globalRes = await fetch(`${COINGECKO_BASE}/global`);
       let globalStats = mockMarket.globalStats;
       if (globalRes.ok) {
         const gJson = await globalRes.json();
@@ -155,7 +161,7 @@ export const apiService = {
     try {
       const id = COIN_MAP[symbol] || 'bitcoin';
       const ohlcRes = await fetch(
-        `https://api.coingecko.com/api/v3/coins/${id}/ohlc?vs_currency=usd&days=1`
+        `${COINGECKO_BASE}/coins/${id}/ohlc?vs_currency=usd&days=1`
       );
       if (!ohlcRes.ok) throw new Error('CoinGecko OHLC fetch failed');
       const ohlcData = await ohlcRes.json();
@@ -183,7 +189,7 @@ export const apiService = {
   async getNewsPage() {
     try {
       // Alternative.me with limit=7 for history
-      const fngRes = await fetch('https://api.alternative.me/fng/?limit=7');
+      const fngRes = await fetch(`${ALTERNATIVE_BASE}/fng/?limit=7`);
       let fearGreedIndex = mockNews.fearGreedIndex;
       if (fngRes.ok) {
         const fngJson = await fngRes.json();
@@ -199,7 +205,7 @@ export const apiService = {
       }
 
       // CCData News Feed
-      const newsRes = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
+      const newsRes = await fetch(`${CCDATA_BASE}/data/v2/news/?lang=EN`);
       let articles = mockNews.articles;
       if (newsRes.ok) {
         const newsJson = await newsRes.json();
@@ -231,11 +237,11 @@ export const apiService = {
     }
   },
 
-  // 5. Get Onchain stats (Funding Rates from Binance, Gas Oracle, Whale alerts)
+  // 5. Get Onchain stats (Funding Rates, Gas Oracle, Whale alerts)
   async getOnchainData() {
     try {
       // Hyperliquid Futures metadata & asset contexts (No key needed)
-      const hlRes = await fetch('https://api.hyperliquid.xyz/info', {
+      const hlRes = await fetch(`${HYPERLIQUID_BASE}/info`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'metaAndAssetCtxs' })
@@ -292,7 +298,7 @@ export const apiService = {
       }
 
       return {
-        whaleAlerts: mockOnchain.whaleAlerts, // keep mock placeholder as per spec 5
+        whaleAlerts: mockOnchain.whaleAlerts,
         gasTracker,
         fundingRates
       };
@@ -306,7 +312,7 @@ export const apiService = {
   async getScreenerData() {
     try {
       const cgRes = await fetch(
-        `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1`
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1`
       );
       if (!cgRes.ok) throw new Error('CoinGecko markets fetch failed');
       const cgData = await cgRes.json();

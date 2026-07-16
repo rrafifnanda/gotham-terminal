@@ -1,11 +1,7 @@
 import React from 'react';
 import './CTA.css';
 
-export default function CTA() {
-  const handleLaunch = () => {
-    alert("Launching Gotham Crypto Terminal... (Preview Mode Authorized)");
-  };
-
+export default function CTA({ onLaunch }) {
   return (
     <section className="cta-section">
       <div className="glow-bg-bottom"></div>
@@ -17,7 +13,7 @@ export default function CTA() {
         </p>
         
         <div className="cta-action">
-          <button onClick={handleLaunch} className="btn-primary btn-cta-large" id="cta-bottom-btn">
+          <button onClick={onLaunch} className="btn-primary btn-cta-large" id="cta-bottom-btn">
             Launch Terminal
           </button>
         </div>

@@ -1,0 +1,117 @@
+import React, { useState, useEffect, useRef } from 'react';
+import './TerminalTopBar.css';
+import { TICKERS } from '../constants/mockTerminalData';
+
+export default function TerminalTopBar({ onExit, onNavigateTab }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // List of searchable panels
+  const panelOptions = [
+    { type: 'panel', label: '🏠 Overview Dashboard', id: 'overview' },
+    { type: 'panel', label: '📈 Candlestick Charts', id: 'market' },
+    { type: 'panel', label: '📰 News Feed', id: 'news' },
+    { type: 'panel', label: '🐋 Whale Tracker', id: 'whale' },
+    { type: 'panel', label: '💼 Portfolio Holdings', id: 'portfolio' },
+    { type: 'panel', label: '🔔 Price Alerts', id: 'alerts' },
+    { type: 'panel', label: '🧮 Trading Calculator', id: 'tools' },
+    { type: 'panel', label: '🔍 Screener', id: 'screener' }
+  ];
+
+  // Combine panels and coins for search suggestions
+  const coinsOptions = TICKERS.map(c => ({
+    type: 'coin',
+    label: `📈 Chart: ${c.name} (${c.symbol}/USDT)`,
+    id: 'market',
+    symbol: c.symbol
+  }));
+
+  const allSuggestions = [...panelOptions, ...coinsOptions];
+
+  const filteredSuggestions = searchQuery 
+    ? allSuggestions.filter(item => item.label.toLowerCase().includes(searchQuery.toLowerCase()))
+    : [];
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const handleSuggestionClick = (item) => {
+    onNavigateTab(item.id);
+    setSearchQuery('');
+    setShowDropdown(false);
+  };
+
+  return (
+    <header className="terminal-topbar">
+      {/* Brand logo (Exit terminal on click) */}
+      <div className="topbar-left" onClick={onExit} title="Exit Terminal (Back to Landing)">
+        <svg className="bat-icon-small" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C8.5 2 7 5.5 7 5.5S5 5 3 6c0 0 1.5 3.5 3 4.5 0 0-2 2-3.5 1.5 0 0 .5 2 2.5 2.5 0 0-1 2-2 2.5 0 0 2.5 1 4-1 0 0 .5 2 2 3.5 0 0-.5-3.5-1.5-5 0 0 2.5-.5 3-2.5.5 2 3 2.5 3 2.5-1 1.5-1.5 5-1.5 5 1.5-1.5 2-3.5 2-3.5 1.5 2 4 1 4 1-1-.5-2-2.5-2-2.5 2-.5 2.5-2.5 2.5-2.5-1.5.5-3.5-1.5-3.5-1.5 1.5-1 3-4.5 3-4.5-2-1-4-.5-4-.5s-1.5-3.5-5-3.5z" />
+        </svg>
+        <span className="logo-text">GOTHAM<span className="logo-accent">.</span></span>
+        <span className="terminal-badge font-mono">TERM_V1.0</span>
+      </div>
+
+      {/* Command Search Bar */}
+      <div className="topbar-middle" ref={dropdownRef}>
+        <div className="search-input-wrapper">
+          <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input 
+            type="text" 
+            placeholder="Type 'market', 'BTC', 'whale'... to jump"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setShowDropdown(true);
+            }}
+            onFocus={() => setShowDropdown(true)}
+            className="topbar-search-input"
+          />
+        </div>
+
+        {/* Suggestion Dropdown */}
+        {showDropdown && filteredSuggestions.length > 0 && (
+          <div className="search-dropdown font-mono">
+            {filteredSuggestions.map((item, index) => (
+              <div 
+                key={index} 
+                className="search-dropdown-item"
+                onClick={() => handleSuggestionClick(item)}
+              >
+                <span>{item.label}</span>
+                <span className="shortcut-label">GO ↵</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Right Actions: Alert counter & profile info */}
+      <div className="topbar-right">
+        <div className="alert-bell-wrapper" title="System Alerts">
+          <svg className="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span className="alert-count font-mono">2</span>
+        </div>
+
+        <div className="user-profile-badge">
+          <span className="online-indicator"></span>
+          <span className="user-name font-mono">AGENT_BAT</span>
+        </div>
+      </div>
+    </header>
+  );
+}

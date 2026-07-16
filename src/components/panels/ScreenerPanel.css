@@ -1,0 +1,101 @@
+.screener-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.screener-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.screener-search-input {
+  background-color: var(--bg-charcoal);
+  border: 1px solid var(--border-steel);
+  border-radius: 4px;
+  padding: 8px 12px;
+  color: #ffffff;
+  font-size: 0.85rem;
+  width: 250px;
+  transition: all 0.3s ease;
+}
+
+.screener-search-input:focus {
+  outline: none;
+  border-color: var(--accent-yellow);
+}
+
+.screener-filters {
+  display: flex;
+  gap: 6px;
+}
+
+/* Screener Table Card */
+.screener-table-card {
+  background-color: var(--bg-charcoal);
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 20px;
+}
+
+.screener-table-wrapper {
+  overflow-x: auto;
+}
+
+.screener-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.screener-table th {
+  font-size: 0.72rem;
+  color: var(--text-steel-gray);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.screener-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.screener-table th.sortable:hover {
+  color: #ffffff;
+}
+
+.screener-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+  font-size: 0.8rem;
+}
+
+.screener-row:hover {
+  background-color: rgba(255, 255, 255, 0.015);
+}
+
+.text-right {
+  text-align: right;
+}
+
+.screener-table td.up { color: var(--color-success-green); }
+.screener-table td.down { color: var(--color-danger-red); }
+
+.category-badge {
+  font-size: 0.65rem;
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--text-steel-gray);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.screener-empty {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-steel-gray);
+}

@@ -1,0 +1,102 @@
+import React, { useState } from 'react';
+import './NewsPanel.css';
+import { NEWS, FEAR_GREED } from '../../constants/mockTerminalData';
+
+export default function NewsPanel() {
+  const [selectedCoinFilter, setSelectedCoinFilter] = useState('ALL');
+  const [selectedSentimentFilter, setSelectedSentimentFilter] = useState('ALL');
+
+  // Filter logic
+  const filteredArticles = NEWS.filter((article) => {
+    const matchesCoin = selectedCoinFilter === 'ALL' || article.relatedCoins.includes(selectedCoinFilter);
+    const matchesSentiment = selectedSentimentFilter === 'ALL' || article.sentiment === selectedSentimentFilter.toLowerCase();
+    return matchesCoin && matchesSentiment;
+  });
+
+  return (
+    <div className="news-panel">
+      {/* Top Banner: Fear Greed Gauge & Filters */}
+      <div className="news-top-banner">
+        
+        {/* Left Side: Fear & Greed display */}
+        <div className="news-fg-card">
+          <h4 className="panel-title font-heading">Market Sentiment</h4>
+          <div className="news-fg-row font-mono">
+            <div className="news-fg-num">{FEAR_GREED.value}</div>
+            <div className="news-fg-lbl">
+              <span>Fear & Greed Index</span>
+              <span className="greed-color">{FEAR_GREED.label}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side: Filters */}
+        <div className="news-filters font-heading">
+          <div className="filter-group">
+            <span className="filter-label">Coin:</span>
+            <div className="filter-options">
+              {['ALL', 'BTC', 'ETH', 'SOL'].map((coin) => (
+                <button 
+                  key={coin} 
+                  onClick={() => setSelectedCoinFilter(coin)}
+                  className={`filter-btn ${selectedCoinFilter === coin ? 'active' : ''}`}
+                >
+                  {coin}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="filter-group">
+            <span className="filter-label">Sentiment:</span>
+            <div className="filter-options">
+              {['ALL', 'BULLISH', 'NEUTRAL', 'BEARISH'].map((sent) => (
+                <button 
+                  key={sent} 
+                  onClick={() => setSelectedSentimentFilter(sent)}
+                  className={`filter-btn ${selectedSentimentFilter === sent ? 'active' : ''}`}
+                >
+                  {sent}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Main Articles List */}
+      <div className="news-feed-list">
+        {filteredArticles.length > 0 ? (
+          filteredArticles.map((article) => (
+            <article className="news-card-full" key={article.id}>
+              <div className="news-card-header">
+                <div className="meta-left font-mono">
+                  <span className="source-label">{article.source}</span>
+                  <span className="time-dot">•</span>
+                  <span className="time-label">{article.time}</span>
+                </div>
+                
+                <div className="meta-right font-mono">
+                  {article.relatedCoins.map(coin => (
+                    <span className="coin-tag" key={coin}>{coin}</span>
+                  ))}
+                  <span className={`sentiment-badge ${article.sentiment}`}>
+                    {article.sentiment}
+                  </span>
+                </div>
+              </div>
+
+              <h3 className="article-title">{article.title}</h3>
+              <p className="article-desc">{article.desc}</p>
+            </article>
+          ))
+        ) : (
+          <div className="news-empty-state font-mono">
+            No articles match the selected filters. Clear tags to see more signals.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

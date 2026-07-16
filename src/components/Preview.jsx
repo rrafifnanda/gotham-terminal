@@ -1,12 +1,8 @@
 import React from 'react';
-import { TICKER_DATA, NEWS_DATA, WHALE_DATA, FEAR_GREED_VALUE } from '../constants/mockData';
+import { TICKER_DATA, NEWS_DATA, FEAR_GREED_VALUE } from '../constants/mockData';
 import './Preview.css';
 
-export default function Preview() {
-  const handleUnlockClick = () => {
-    alert("Launching Gotham Crypto Terminal... (Preview Mode Authorized)");
-  };
-
+export default function Preview({ onLaunch }) {
   return (
     <section className="preview-section" id="preview">
       <div className="container">
@@ -17,7 +13,7 @@ export default function Preview() {
         </div>
 
         {/* Dashboard Mockup Container - clicking anywhere launches terminal */}
-        <div className="terminal-mockup" onClick={handleUnlockClick} title="Click to unlock full terminal">
+        <div className="terminal-mockup" onClick={onLaunch} title="Click to unlock full terminal">
           
           {/* Mockup Header/Tab Bar */}
           <div className="terminal-header">
@@ -55,7 +51,6 @@ export default function Preview() {
                 <span className="chart-price-indicator font-mono up">$64,230.50 (+1.45%)</span>
               </div>
               <div className="chart-canvas-mock">
-                {/* SVG Line Chart */}
                 <svg viewBox="0 0 400 150" className="svg-chart">
                   <defs>
                     <linearGradient id="chartGlow" x1="0" y1="0" x2="0" y2="1">
@@ -63,18 +58,12 @@ export default function Preview() {
                       <stop offset="100%" stopColor="var(--accent-yellow)" stopOpacity="0" />
                     </linearGradient>
                   </defs>
-                  {/* Grid Lines */}
                   <line x1="0" y1="30" x2="400" y2="30" stroke="#222" strokeDasharray="3" />
                   <line x1="0" y1="75" x2="400" y2="75" stroke="#222" strokeDasharray="3" />
                   <line x1="0" y1="120" x2="400" y2="120" stroke="#222" strokeDasharray="3" />
                   
-                  {/* Fill Under Chart */}
                   <path d="M 0 130 Q 50 110, 100 120 T 200 60 T 300 80 T 400 40 L 400 150 L 0 150 Z" fill="url(#chartGlow)" />
-                  
-                  {/* Chart Path */}
                   <path d="M 0 130 Q 50 110, 100 120 T 200 60 T 300 80 T 400 40" fill="none" stroke="var(--accent-yellow)" strokeWidth="2.5" />
-                  
-                  {/* Current Price Dot */}
                   <circle cx="400" cy="40" r="4.5" fill="var(--accent-yellow)" />
                 </svg>
               </div>
@@ -110,19 +99,6 @@ export default function Preview() {
               </div>
             </div>
 
-            {/* Widget 5: Whale Alert (partially visible, bottom right) */}
-            <div className="widget whale-widget">
-              <h3 className="widget-title">Whale Order Alerts</h3>
-              <div className="whale-list">
-                {WHALE_DATA.slice(0, 2).map((whale) => (
-                  <div className="whale-item" key={whale.id}>
-                    <span className="font-mono text-gradient-yellow">[{whale.action}]</span>
-                    <span className="whale-desc"> Transfer of {whale.amount} {whale.asset} ({whale.value})</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
           </div>
 
           {/* Locked / Blurred Overlay covering middle bottom section */}
@@ -134,7 +110,7 @@ export default function Preview() {
               </svg>
               <h4>Stealth Mode Engaged</h4>
               <p>On-Chain Scanners, Order Flows, and Full Alerts are restricted.</p>
-              <button className="btn-primary" onClick={handleUnlockClick}>
+              <button className="btn-primary" onClick={onLaunch}>
                 Unlock Full Terminal →
               </button>
             </div>
@@ -143,7 +119,7 @@ export default function Preview() {
         </div>
 
         <div className="preview-action-footer">
-          <button onClick={handleUnlockClick} className="btn-unlock-link" id="preview-unlock-bottom">
+          <button onClick={onLaunch} className="btn-unlock-link" id="preview-unlock-bottom">
             Launch Terminal to Unlock All Features →
           </button>
         </div>

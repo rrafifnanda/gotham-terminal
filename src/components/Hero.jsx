@@ -1,16 +1,10 @@
 import React from 'react';
 import './Hero.css';
 
-export default function Hero() {
-  const handleLaunch = () => {
-    alert("Launching Gotham Crypto Terminal... (Preview Mode Authorized)");
-  };
-
+export default function Hero({ onLaunch }) {
   return (
     <header className="hero-section" id="hero">
       <div className="glow-bg"></div>
-      
-      {/* Subtle HUD Grid Overlay */}
       <div className="hud-grid-overlay"></div>
 
       <div className="container hero-container">
@@ -29,7 +23,7 @@ export default function Hero() {
         </p>
 
         <div className="hero-actions">
-          <button onClick={handleLaunch} className="btn-primary hero-btn-main" id="hero-cta-launch">
+          <button onClick={onLaunch} className="btn-primary hero-btn-main" id="hero-cta-launch">
             Launch Terminal
           </button>
           <a href="#features" className="btn-secondary hero-btn-sub" id="hero-cta-features">

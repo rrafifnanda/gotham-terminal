@@ -1,0 +1,168 @@
+.portfolio-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Aggregate Stats cards */
+.portfolio-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.summary-card {
+  background-color: var(--bg-charcoal);
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.summary-card .label {
+  font-size: 0.72rem;
+  color: var(--text-steel-gray);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.summary-card .value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.summary-card .value.up { color: var(--color-success-green); }
+.summary-card .value.down { color: var(--color-danger-red); }
+
+/* Workspace layout split */
+.portfolio-workspace {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 20px;
+}
+
+/* Table Card */
+.holdings-table-card {
+  background-color: var(--bg-charcoal);
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 20px;
+  text-align: left;
+}
+
+.holdings-table-wrapper {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+
+.holdings-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.holdings-table th {
+  font-size: 0.72rem;
+  color: var(--text-steel-gray);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.holdings-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+  font-size: 0.8rem;
+}
+
+.holding-row:hover {
+  background-color: rgba(255, 255, 255, 0.01);
+}
+
+.holding-row td.up { color: var(--color-success-green); }
+.holding-row td.down { color: var(--color-danger-red); }
+
+.small-pnl {
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+
+.btn-delete {
+  background: transparent;
+  color: var(--text-steel-gray);
+  border: none;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.btn-delete:hover {
+  color: var(--color-danger-red);
+}
+
+.portfolio-empty-state {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-steel-gray);
+  font-size: 0.85rem;
+}
+
+/* Form Card */
+.add-holding-card {
+  background-color: var(--bg-charcoal);
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 20px;
+  text-align: left;
+}
+
+.add-holding-form {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.75rem;
+  color: var(--text-steel-gray);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-select, .form-input {
+  background-color: #141417;
+  border: 1px solid var(--border-steel);
+  border-radius: 4px;
+  padding: 10px;
+  color: #ffffff;
+  font-size: 0.85rem;
+  transition: border-color 0.3s ease;
+  font-family: inherit;
+}
+
+.form-select:focus, .form-input:focus {
+  outline: none;
+  border-color: var(--accent-yellow);
+}
+
+.form-submit-btn {
+  margin-top: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .portfolio-workspace {
+    grid-template-columns: 1fr;
+  }
+}

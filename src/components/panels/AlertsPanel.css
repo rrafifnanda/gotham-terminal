@@ -1,0 +1,131 @@
+.alerts-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.alerts-workspace {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 20px;
+}
+
+.alerts-list-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.alerts-card {
+  background-color: var(--bg-charcoal);
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 20px;
+  text-align: left;
+}
+
+.alerts-table-wrapper {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.alerts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.alerts-table th {
+  color: var(--text-steel-gray);
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.alerts-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.condition-cell {
+  font-weight: 700;
+  color: var(--accent-yellow);
+}
+
+.status-indicator {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.5px;
+}
+
+.status-indicator.active {
+  background-color: rgba(244, 196, 48, 0.08);
+  color: var(--accent-yellow);
+  border: 1px solid rgba(244, 196, 48, 0.2);
+}
+
+.status-indicator.triggered {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: var(--text-steel-gray);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.alerts-empty {
+  text-align: center;
+  padding: 30px;
+  color: var(--text-steel-gray);
+  font-size: 0.8rem;
+}
+
+/* History List */
+.alerts-history-list {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background-color: rgba(10, 10, 12, 0.4);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.02);
+  font-size: 0.78rem;
+  gap: 16px;
+}
+
+.hist-time {
+  color: var(--text-steel-gray);
+  min-width: 60px;
+}
+
+.hist-content {
+  flex-grow: 1;
+}
+
+.hist-content .highlight {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Add Alert Form */
+.add-alert-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.add-alert-form {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .alerts-workspace {
+    grid-template-columns: 1fr;
+  }
+}

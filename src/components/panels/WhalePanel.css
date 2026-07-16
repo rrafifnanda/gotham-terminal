@@ -1,0 +1,194 @@
+.whale-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Top widgets row */
+.whale-top-widgets {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 20px;
+}
+
+.whale-card {
+  background-color: var(--bg-charcoal);
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 16px 20px;
+}
+
+/* Gas tracker widget */
+.gas-rates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.gas-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(255,255,255,0.02);
+}
+
+.gas-item.green { color: var(--color-success-green); background-color: rgba(0, 230, 118, 0.03); }
+.gas-item.yellow { color: var(--accent-yellow); background-color: rgba(244, 196, 48, 0.03); }
+.gas-item.red { color: var(--color-danger-red); background-color: rgba(229, 57, 53, 0.03); }
+
+.gas-item .label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.gas-item .value {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Funding Rates */
+.funding-widget {
+  overflow-x: auto;
+}
+
+.funding-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  margin-top: 12px;
+  font-size: 0.78rem;
+}
+
+.funding-table th {
+  color: var(--text-steel-gray);
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.funding-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.02);
+}
+
+.funding-table td.yellow {
+  color: var(--accent-yellow);
+}
+
+/* Whale Alert Feed */
+.whale-alerts-feed {
+  background-color: var(--bg-charcoal);
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 20px;
+  text-align: left;
+}
+
+.stealth-indicator {
+  font-size: 0.7rem;
+  color: var(--color-success-green);
+  border: 1px solid var(--color-success-green);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.alerts-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  gap: 8px;
+}
+
+.whale-alert-row {
+  display: flex;
+  align-items: center;
+  font-size: 0.78rem;
+  padding: 12px 16px;
+  background-color: rgba(10, 10, 12, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.02);
+  border-radius: 4px;
+  gap: 16px;
+}
+
+.alert-time {
+  color: var(--text-steel-gray);
+  min-width: 60px;
+}
+
+.alert-direction {
+  min-width: 130px;
+}
+
+.direction-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  letter-spacing: 0.5px;
+  display: inline-block;
+  text-align: center;
+  width: 100%;
+}
+
+.direction-badge.exchange_in {
+  background-color: rgba(229, 57, 53, 0.08);
+  color: var(--color-danger-red);
+  border: 1px solid rgba(229, 57, 53, 0.15);
+}
+
+.direction-badge.exchange_out {
+  background-color: rgba(0, 230, 118, 0.08);
+  color: var(--color-success-green);
+  border: 1px solid rgba(0, 230, 118, 0.15);
+}
+
+.direction-badge.wallet_transfer {
+  background-color: rgba(255,255,255,0.04);
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+.alert-content {
+  flex-grow: 1;
+  color: var(--text-fog-white);
+}
+
+.highlight-amount {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.highlight-val {
+  color: var(--accent-yellow);
+}
+
+.highlight-exchange {
+  color: #ffffff;
+}
+
+.alert-hash code {
+  color: var(--text-steel-gray);
+  font-size: 0.72rem;
+  background-color: #141417;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+@media (max-width: 900px) {
+  .whale-top-widgets {
+    grid-template-columns: 1fr;
+  }
+  .whale-alert-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .alert-direction {
+    min-width: auto;
+  }
+}

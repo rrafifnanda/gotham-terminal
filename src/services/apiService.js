@@ -234,20 +234,41 @@ export const apiService = {
   // 5. Get Onchain stats (Funding Rates from Binance, Gas Oracle, Whale alerts)
   async getOnchainData() {
     try {
-      // Binance Futures Funding Rates
-      const binanceRes = await fetch('https://fapi.binance.com/fapi/v1/premiumIndex');
+      // Hyperliquid Futures metadata & asset contexts (No key needed)
+      const hlRes = await fetch('https://api.hyperliquid.xyz/info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'metaAndAssetCtxs' })
+      });
       let fundingRates = mockOnchain.fundingRates;
-      if (binanceRes.ok) {
-        const binanceData = await binanceRes.json();
-        // Extract rates for our major coins: BTCUSDT, ETHUSDT, SOLUSDT, LINKUSDT
-        const targetSymbols = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'LINKUSDT'];
-        const matched = binanceData.filter(item => targetSymbols.includes(item.symbol));
-        if (matched.length > 0) {
-          fundingRates = matched.map(item => ({
-            symbol: item.symbol.replace('USDT', ''),
-            rate: parseFloat(item.lastFundingRate),
-            openInterest: '-' // Open interest needs separate endpoint, keep standard dash
-          }));
+      if (hlRes.ok) {
+        const hlData = await hlRes.json();
+        if (Array.isArray(hlData) && hlData.length >= 2) {
+          const universe = hlData[0].universe || [];
+          const assetCtxs = hlData[1] || [];
+          const targetSymbols = ['BTC', 'ETH', 'SOL', 'LINK'];
+          const matched = [];
+
+          universe.forEach((coin, idx) => {
+            if (targetSymbols.includes(coin.name.toUpperCase())) {
+              const ctx = assetCtxs[idx];
+              if (ctx) {
+                const hourlyRate = parseFloat(ctx.funding);
+                const oiVal = parseFloat(ctx.openInterest);
+                matched.push({
+                  symbol: coin.name.toUpperCase(),
+                  rate: hourlyRate,
+                  openInterest: oiVal >= 1e6
+                    ? `${(oiVal / 1e6).toFixed(1)}M`
+                    : oiVal.toLocaleString(undefined, { maximumFractionDigits: 1 })
+                });
+              }
+            }
+          });
+
+          if (matched.length > 0) {
+            fundingRates = matched;
+          }
         }
       }
 

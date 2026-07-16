@@ -1,0 +1,36 @@
+.cta-section {
+  padding: 120px 0;
+  background: linear-gradient(180deg, var(--bg-bat-black) 0%, var(--bg-navy) 100%);
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+
+.cta-container {
+  z-index: 10;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cta-headline {
+  font-size: 2.6rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  letter-spacing: -0.5px;
+}
+
+.cta-sub {
+  font-size: 1.05rem;
+  color: var(--text-steel-gray);
+  max-width: 600px;
+  line-height: 1.6;
+  margin-bottom: 40px;
+}
+
+.btn-cta-large {
+  padding: 16px 44px;
+  font-size: 1rem;
+  border-radius: 8px;
+}

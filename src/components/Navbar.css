@@ -1,0 +1,118 @@
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1000;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 20px 0;
+  background-color: transparent;
+  border-bottom: 1px solid transparent;
+}
+
+.navbar.scrolled {
+  padding: 12px 0;
+  background-color: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-steel);
+}
+
+.navbar-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: 1.5px;
+  color: #ffffff;
+}
+
+.bat-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--accent-yellow);
+  transition: transform 0.3s ease;
+}
+
+.navbar-logo:hover .bat-icon {
+  transform: rotate(360deg);
+}
+
+.logo-accent {
+  color: var(--accent-yellow);
+}
+
+.navbar-links {
+  display: flex;
+  list-style: none;
+  gap: 32px;
+}
+
+.navbar-links a {
+  font-size: 0.9rem;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  color: var(--text-steel-gray);
+  transition: color 0.3s ease, transform 0.2s ease;
+  position: relative;
+  padding: 6px 0;
+}
+
+.navbar-links a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background-color: var(--accent-yellow);
+  transition: width 0.3s ease;
+}
+
+.navbar-links a:hover {
+  color: #ffffff;
+}
+
+.navbar-links a:hover::after {
+  width: 100%;
+}
+
+.btn-primary-sm {
+  background-color: var(--accent-yellow);
+  color: #000000;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+  border: 1px solid var(--accent-yellow);
+  box-shadow: 0 0 10px rgba(244, 196, 48, 0.15);
+}
+
+.btn-primary-sm:hover {
+  background-color: var(--accent-gold);
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 15px rgba(244, 196, 48, 0.35);
+  transform: translateY(-1px);
+}
+
+/* Mobile responsive menu */
+@media (max-width: 768px) {
+  .navbar-links {
+    display: none; /* ponytail: simple hide for mobile, user didn't ask for mobile drawer, keep it lazy */
+  }
+}

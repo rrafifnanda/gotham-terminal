@@ -1,0 +1,401 @@
+.preview-section {
+  padding: 100px 0;
+  background-color: var(--bg-bat-black);
+  position: relative;
+}
+
+.section-header {
+  text-align: center;
+  max-width: 600px;
+  margin: 0 auto 60px;
+}
+
+.preview-mode-badge {
+  font-family: var(--font-heading);
+  color: var(--text-steel-gray);
+  font-size: 0.8rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-size: 2.2rem;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.section-desc {
+  color: var(--text-steel-gray);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* Terminal Mockup Wrapper */
+.terminal-mockup {
+  position: relative;
+  background-color: #0d0d0f;
+  border: 1px solid var(--border-steel);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.terminal-mockup:hover {
+  border-color: rgba(244, 196, 48, 0.4);
+  box-shadow: 0 25px 50px rgba(244, 196, 48, 0.08);
+}
+
+/* Header bar resembling a window */
+.terminal-header {
+  background-color: #131316;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border-steel);
+}
+
+.window-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dot-red { background-color: #ff5f56; }
+.dot-yellow { background-color: #ffbd2e; }
+.dot-green { background-color: #27c93f; }
+
+.terminal-title {
+  margin: 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-steel-gray);
+}
+
+.terminal-status-light {
+  width: 8px;
+  height: 8px;
+  background-color: var(--accent-yellow);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--accent-yellow);
+}
+
+/* Internal Grid Layout */
+.terminal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: auto auto;
+  gap: 16px;
+  padding: 24px;
+  min-height: 420px;
+}
+
+/* Widget Styling */
+.widget {
+  background-color: var(--bg-charcoal);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.widget-title {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-steel-gray);
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  padding-bottom: 6px;
+}
+
+/* Ticker widget */
+.ticker-widget {
+  grid-column: 1 / 2;
+  grid-row: 1 / 3;
+}
+
+.ticker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ticker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.coin-symbol {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.coin-price {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.coin-change {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.coin-change.up { color: var(--color-success-green); }
+.coin-change.down { color: var(--color-danger-red); }
+
+/* Chart Widget */
+.chart-widget {
+  grid-column: 2 / 4;
+  grid-row: 1 / 2;
+}
+
+.widget-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.chart-price-indicator {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chart-price-indicator.up { color: var(--color-success-green); }
+
+.chart-canvas-mock {
+  position: relative;
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.svg-chart {
+  width: 100%;
+  height: 100%;
+  max-height: 130px;
+}
+
+/* Fear and Greed Index Widget */
+.fear-greed-widget {
+  grid-column: 2 / 3;
+  grid-row: 2 / 3;
+  align-items: center;
+}
+
+.fear-greed-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.gauge-outer {
+  position: relative;
+  width: 110px;
+  height: 55px;
+  background-color: #333;
+  border-radius: 110px 110px 0 0;
+  overflow: hidden;
+}
+
+.gauge-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  background: conic-gradient(from -90deg, var(--color-danger-red) 0%, var(--accent-yellow) 50%, var(--color-success-green) 100%);
+  transform-origin: center top;
+}
+
+.gauge-mask {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 90px;
+  height: 90px;
+  background-color: var(--bg-charcoal);
+  border-radius: 50%;
+  z-index: 2;
+}
+
+.gauge-value {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #fff;
+  z-index: 3;
+}
+
+.gauge-label {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-success-green);
+  letter-spacing: 1px;
+}
+
+/* News widget */
+.news-widget {
+  grid-column: 3 / 4;
+  grid-row: 2 / 3;
+}
+
+.news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.news-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+  padding-bottom: 4px;
+}
+
+.news-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-steel-gray);
+}
+
+.news-headline {
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #ffffff;
+}
+
+.news-sentiment {
+  align-self: flex-start;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.news-sentiment.bullish {
+  background-color: rgba(0, 230, 118, 0.1);
+  color: var(--color-success-green);
+}
+
+/* Whale widget */
+.whale-widget {
+  display: none; /* ponytail: keeping mobile-responsive simplicity, this is hidden or covered by overlay. We have it rendered, but can also keep layout simple. */
+}
+
+/* Locked Overlay Styling */
+.terminal-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(10, 10, 10, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.overlay-content {
+  text-align: center;
+  max-width: 400px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lock-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--accent-yellow);
+  margin-bottom: 16px;
+  animation: lockFloat 3s ease-in-out infinite;
+}
+
+.overlay-content h4 {
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+
+.overlay-content p {
+  font-size: 0.88rem;
+  color: var(--text-steel-gray);
+  margin-bottom: 24px;
+}
+
+.preview-action-footer {
+  text-align: center;
+  margin-top: 32px;
+}
+
+.btn-unlock-link {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent-yellow);
+  transition: all 0.3s ease;
+  background: transparent;
+  border: none;
+}
+
+.btn-unlock-link:hover {
+  color: var(--accent-gold);
+  transform: translateX(4px);
+}
+
+@keyframes lockFloat {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+/* Mobile Responsiveness for Preview */
+@media (max-width: 900px) {
+  .terminal-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    padding: 16px;
+    gap: 12px;
+  }
+  .ticker-widget {
+    grid-column: 1 / -1;
+  }
+  .chart-widget {
+    grid-column: 1 / -1;
+  }
+  .fear-greed-widget {
+    grid-column: 1 / -1;
+  }
+  .news-widget {
+    grid-column: 1 / -1;
+  }
+}

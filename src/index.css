@@ -1,0 +1,185 @@
+/* Design system tokens & utility variables */
+:root {
+  --bg-bat-black: #0A0A0A;
+  --bg-charcoal: #1C1C1E;
+  --text-fog-white: #E8E8E6;
+  --text-steel-gray: #8E8E93;
+  --border-steel: #3A3A3C;
+  --accent-yellow: #F4C430;
+  --accent-gold: #D4A017;
+  --accent-bronze: #8A6D1E;
+  --bg-navy: #0D1B2A;
+  --color-danger-red: #E53935;
+  --color-success-green: #00E676;
+  
+  --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  font: 16px/1.6 var(--font-body);
+  letter-spacing: 0.2px;
+  color: var(--text-fog-white);
+  background-color: var(--bg-bat-black);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-bat-black);
+  color: var(--text-fog-white);
+  overflow-x: hidden;
+  font-family: var(--font-body);
+}
+
+/* App container */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Base typography */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: inherit;
+}
+
+/* Utility classes */
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.text-gradient-yellow {
+  background: linear-gradient(135deg, var(--accent-yellow) 0%, var(--accent-gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Global button styles */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--accent-yellow);
+  color: #000000;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  padding: 12px 28px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 15px rgba(244, 196, 48, 0.2);
+  border: 1px solid var(--accent-yellow);
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-gold);
+  border-color: var(--accent-gold);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 0 25px rgba(244, 196, 48, 0.45);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  color: var(--text-fog-white);
+  font-family: var(--font-heading);
+  font-weight: 500;
+  padding: 12px 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border-steel);
+  font-size: 0.9rem;
+  transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-yellow);
+  background-color: rgba(244, 196, 48, 0.05);
+  transform: translateY(-2px);
+}
+
+/* Subtle background glow decorator */
+.glow-bg {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(244, 196, 48, 0.03) 0%, rgba(13, 27, 42, 0.2) 60%, transparent 100%);
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(80px);
+}
+
+.glow-bg-bottom {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(244, 196, 48, 0.035) 0%, rgba(27, 58, 92, 0.15) 70%, transparent 100%);
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(85px);
+}
+
+/* Grid & Layout Utilities */
+.thin-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-steel) 20%, var(--border-steel) 80%, transparent);
+  border: none;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-bat-black);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-steel);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-yellow);
+}
+
+/* Responsive grid layouts */
+@media (max-width: 768px) {
+  .btn-primary, .btn-secondary {
+    width: 100%;
+    padding: 14px 24px;
+  }
+}

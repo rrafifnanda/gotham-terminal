@@ -1,8 +1,10 @@
 import React from 'react';
 import './WhalePanel.css';
-import { WHALES, GAS_TRACKER, FUNDING_RATES } from '../../constants/mockTerminalData';
+import { mockOnchain } from '../../mock/mockOnchain';
 
 export default function WhalePanel() {
+  const { whaleAlerts, gasTracker, fundingRates } = mockOnchain;
+
   return (
     <div className="whale-panel">
       
@@ -15,15 +17,15 @@ export default function WhalePanel() {
           <div className="gas-rates font-mono">
             <div className="gas-item green">
               <span className="label">Low</span>
-              <span className="value">{GAS_TRACKER.low} {GAS_TRACKER.unit}</span>
+              <span className="value">{gasTracker.low} {gasTracker.unit}</span>
             </div>
             <div className="gas-item yellow">
               <span className="label">Standard</span>
-              <span className="value">{GAS_TRACKER.medium} {GAS_TRACKER.unit}</span>
+              <span className="value">{gasTracker.medium} {gasTracker.unit}</span>
             </div>
             <div className="gas-item red">
               <span className="label">Fast</span>
-              <span className="value">{GAS_TRACKER.high} {GAS_TRACKER.unit}</span>
+              <span className="value">{gasTracker.high} {gasTracker.unit}</span>
             </div>
           </div>
         </div>
@@ -40,7 +42,7 @@ export default function WhalePanel() {
               </tr>
             </thead>
             <tbody>
-              {FUNDING_RATES.map((f, i) => (
+              {fundingRates.map((f, i) => (
                 <tr key={i}>
                   <td>{f.symbol}</td>
                   <td className={f.rate >= 0.01 ? 'yellow' : ''}>{(f.rate * 100).toFixed(4)}%</td>
@@ -61,7 +63,7 @@ export default function WhalePanel() {
         </div>
 
         <div className="alerts-list">
-          {WHALES.map((w) => (
+          {whaleAlerts.map((w) => (
             <div className="whale-alert-row font-mono" key={w.id}>
               <div className="alert-time">{w.time}</div>
               
@@ -72,11 +74,11 @@ export default function WhalePanel() {
               </div>
 
               <div className="alert-content">
-                Moved <span className="highlight-amount">{w.amount}</span> worth <span className="highlight-val">{w.usdValue}</span> via <span className="highlight-exchange">{w.exchange}</span>
+                Moved <span className="highlight-amount">{w.amount}</span> worth <span className="highlight-val">{w.usdValue}</span> {w.exchange ? `to ${w.exchange}` : ''}
               </div>
 
               <div className="alert-hash" title="Transaction Hash">
-                <code>{w.hash}</code>
+                <code>0x{Math.random().toString(16).substring(2, 6)}...{Math.random().toString(16).substring(2, 6)}</code>
               </div>
             </div>
           ))}

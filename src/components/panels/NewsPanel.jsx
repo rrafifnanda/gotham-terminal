@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import './NewsPanel.css';
-import { NEWS, FEAR_GREED } from '../../constants/mockTerminalData';
+import { mockNews } from '../../mock/mockNews';
 
 export default function NewsPanel() {
+  const { articles, fearGreedIndex } = mockNews;
   const [selectedCoinFilter, setSelectedCoinFilter] = useState('ALL');
   const [selectedSentimentFilter, setSelectedSentimentFilter] = useState('ALL');
 
   // Filter logic
-  const filteredArticles = NEWS.filter((article) => {
+  const filteredArticles = articles.filter((article) => {
     const matchesCoin = selectedCoinFilter === 'ALL' || article.relatedCoins.includes(selectedCoinFilter);
     const matchesSentiment = selectedSentimentFilter === 'ALL' || article.sentiment === selectedSentimentFilter.toLowerCase();
     return matchesCoin && matchesSentiment;
@@ -22,10 +23,10 @@ export default function NewsPanel() {
         <div className="news-fg-card">
           <h4 className="panel-title font-heading">Market Sentiment</h4>
           <div className="news-fg-row font-mono">
-            <div className="news-fg-num">{FEAR_GREED.value}</div>
+            <div className="news-fg-num">{fearGreedIndex.value}</div>
             <div className="news-fg-lbl">
               <span>Fear & Greed Index</span>
-              <span className="greed-color">{FEAR_GREED.label}</span>
+              <span className="greed-color">{fearGreedIndex.label}</span>
             </div>
           </div>
         </div>

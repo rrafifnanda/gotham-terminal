@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './TerminalTopBar.css';
-import { TICKERS } from '../constants/mockTerminalData';
+import { mockOverview } from '../mock/mockOverview';
 
 export default function TerminalTopBar({ onExit, onNavigateTab }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -20,7 +20,7 @@ export default function TerminalTopBar({ onExit, onNavigateTab }) {
   ];
 
   // Combine panels and coins for search suggestions
-  const coinsOptions = TICKERS.map(c => ({
+  const coinsOptions = mockOverview.tickers.map(c => ({
     type: 'coin',
     label: `📈 Chart: ${c.name} (${c.symbol}/USDT)`,
     id: 'market',

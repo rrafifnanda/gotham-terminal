@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import './ScreenerPanel.css';
-import { SCREENER_COINS } from '../../constants/mockTerminalData';
+import { mockScreener } from '../../mock/mockScreener';
 
 export default function ScreenerPanel() {
   const [search, setSearch] = useState('');
@@ -21,7 +21,7 @@ export default function ScreenerPanel() {
   };
 
   // Filter & Sort
-  const processedCoins = SCREENER_COINS.filter(c => {
+  const processedCoins = mockScreener.coins.filter(c => {
     const matchesSearch = c.symbol.toLowerCase().includes(search.toLowerCase()) || 
                           c.name.toLowerCase().includes(search.toLowerCase());
     const matchesCategory = selectedCategory === 'ALL' || c.category === selectedCategory;

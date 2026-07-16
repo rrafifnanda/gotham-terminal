@@ -1,16 +1,11 @@
 import React, { useState } from 'react';
 import './AlertsPanel.css';
+import { mockAlerts } from '../../mock/mockAlerts';
 
 export default function AlertsPanel() {
-  const [alerts, setAlerts] = useState([
-    { id: 1, symbol: "BTC", condition: "above", targetPrice: 70000, status: "active" },
-    { id: 2, symbol: "ETH", condition: "below", targetPrice: 3400, status: "active" }
-  ]);
+  const [alerts, setAlerts] = useState(mockAlerts.activeAlerts);
 
-  const history = [
-    { symbol: "SOL", condition: "above", targetPrice: 145, triggeredAt: "2h ago" },
-    { symbol: "LINK", condition: "below", targetPrice: 15.00, triggeredAt: "5h ago" }
-  ];
+  const history = mockAlerts.triggeredHistory;
 
   const [coinInput, setCoinInput] = useState('BTC');
   const [conditionInput, setConditionInput] = useState('above');

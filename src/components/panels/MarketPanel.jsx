@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import './MarketPanel.css';
-import { TICKERS, GLOBAL_STATS, CANDLES } from '../../constants/mockTerminalData';
+import { mockMarket } from '../../mock/mockMarket';
 
 export default function MarketPanel() {
-  const [selectedCoin, setSelectedCoin] = useState(TICKERS[0]); // Default to BTC
-  const [timeframe, setTimeframe] = useState('1D');
+  const { watchlist, globalStats, chartData } = mockMarket;
+  const [selectedCoin, setSelectedCoin] = useState(watchlist[0]); // Default to first watchlist item
+  const [timeframe, setTimeframe] = useState(chartData.timeframe);
 
   const handleSelectCoin = (coin) => {
     setSelectedCoin(coin);
@@ -14,9 +15,10 @@ export default function MarketPanel() {
     <div className="market-panel">
       {/* Global Market Stats Row */}
       <div className="market-global-banner font-mono">
-        <div className="stat-item">GLOBAL CAP: <span>{GLOBAL_STATS.totalMarketCap}</span></div>
-        <div className="stat-item">24H VOLUME: <span>{GLOBAL_STATS.volume24h}</span></div>
-        <div className="stat-item">BTC DOMINANCE: <span>{GLOBAL_STATS.btcDominance}</span></div>
+        <div className="stat-item">GLOBAL CAP: <span>{globalStats.totalMarketCap}</span></div>
+        <div className="stat-item">24H VOLUME: <span>{globalStats.volume24h}</span></div>
+        <div className="stat-item">BTC DOMINANCE: <span>{globalStats.btcDominance}</span></div>
+        <div className="stat-item">ETH DOMINANCE: <span>{globalStats.ethDominance}</span></div>
       </div>
 
       <div className="market-workspace">
@@ -34,7 +36,7 @@ export default function MarketPanel() {
                 </tr>
               </thead>
               <tbody>
-                {TICKERS.map((coin, index) => (
+                {watchlist.map((coin, index) => (
                   <tr 
                     key={index} 
                     className={`coin-row ${selectedCoin.symbol === coin.symbol ? 'selected' : ''}`}
@@ -92,8 +94,8 @@ export default function MarketPanel() {
               <line x1="0" y1="150" x2="500" y2="150" stroke="#1d1d22" strokeDasharray="2" />
               <line x1="0" y1="200" x2="500" y2="200" stroke="#1d1d22" strokeDasharray="2" />
 
-              {/* Candles - dynamic rendering based on active coin direction (green if positive change, red if negative) */}
-              {CANDLES.map((candle, idx) => {
+              {/* Candles - dynamic rendering based on active coin direction */}
+              {chartData.candles.map((candle, idx) => {
                 const xPos = 40 + idx * 60;
                 
                 // Let's modify height slightly depending on selected coin index so it looks dynamic!

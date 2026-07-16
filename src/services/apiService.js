@@ -1,37 +1,43 @@
-// ponytail: Real API integration service with robust mock data fallbacks and environment configuration
+// ponytail: Real CORS-friendly API integration service with robust mock data fallbacks
 import { mockOverview } from '../mock/mockOverview';
 import { mockMarket } from '../mock/mockMarket';
 import { mockNews } from '../mock/mockNews';
 import { mockOnchain } from '../mock/mockOnchain';
 import { mockScreener } from '../mock/mockScreener';
 
-// API Base URLs loaded from environment variables
-const COINGECKO_BASE = import.meta.env.VITE_COINGECKO_API_URL || 'https://api.coingecko.com/api/v3';
+// API Base URLs loaded from environment variables (CORS-friendly public APIs)
 const CCDATA_BASE = import.meta.env.VITE_CCDATA_API_URL || 'https://min-api.cryptocompare.com';
 const ALTERNATIVE_BASE = import.meta.env.VITE_ALTERNATIVE_API_URL || 'https://api.alternative.me';
 const HYPERLIQUID_BASE = import.meta.env.VITE_HYPERLIQUID_API_URL || 'https://api.hyperliquid.xyz';
-
-// Mapping coin symbols to CoinGecko API IDs
-const COIN_MAP = {
-  'BTC': 'bitcoin',
-  'ETH': 'ethereum',
-  'SOL': 'solana',
-  'LINK': 'chainlink',
-  'AVAX': 'avalanche-2',
-  'NEAR': 'near',
-  'BAT': 'basic-attention-token'
-};
+const COINCAP_BASE = import.meta.env.VITE_COINCAP_API_URL || 'https://api.coincap.io';
 
 export const apiService = {
-  // 1. Get Overview Data (combined tickers, charts, news, feargreed)
+  // 1. Get Overview Data (tickers, sparklines, news, feargreed)
   async getOverviewData() {
     try {
-      // CoinGecko Markets for pricing and sparklines
-      const cgRes = await fetch(
-        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc&sparkline=true`
+      // CCData Multi-price endpoint
+      const priceRes = await fetch(
+        `${CCDATA_BASE}/data/pricemultifull?fsyms=BTC,ETH,SOL,LINK,AVAX,NEAR,BAT&tsyms=USD`
       );
-      if (!cgRes.ok) throw new Error('CoinGecko fetch failed');
-      const cgData = await cgRes.json();
+      if (!priceRes.ok) throw new Error('CryptoCompare price fetch failed');
+      const priceData = await priceRes.json();
+
+      // Fetch sparkline points for BTC and ETH
+      const sparklines = {};
+      const symbols = ['BTC', 'ETH'];
+      for (const sym of symbols) {
+        try {
+          const histRes = await fetch(`${CCDATA_BASE}/data/v2/histohour?fsym=${sym}&tsym=USD&limit=8`);
+          if (histRes.ok) {
+            const histData = await histRes.json();
+            if (histData.Data && histData.Data.Data) {
+              sparklines[sym] = histData.Data.Data.map(item => item.close);
+            }
+          }
+        } catch (e) {
+          console.warn(`Failed to fetch sparkline for ${sym}:`, e);
+        }
+      }
 
       // Alternative.me for Fear & Greed Index
       const fngRes = await fetch(`${ALTERNATIVE_BASE}/fng/`);
@@ -64,29 +70,20 @@ export const apiService = {
 
       // Map API response to mockOverview format
       const tickers = mockOverview.tickers.map(item => {
-        const match = cgData.find(c => c.id === COIN_MAP[item.symbol]);
+        const match = priceData.RAW && priceData.RAW[item.symbol] && priceData.RAW[item.symbol].USD;
         if (match) {
           return {
             ...item,
-            price: match.current_price,
-            change24h: match.price_change_percentage_24h_in_currency || match.price_change_percentage_24h || 0
+            price: match.PRICE,
+            change24h: match.CHANGEPCT24HOUR || 0
           };
         }
         return item;
       });
 
       const miniCharts = mockOverview.miniCharts.map(chart => {
-        const match = cgData.find(c => c.id === COIN_MAP[chart.symbol]);
-        if (match && match.sparkline_in_7d && match.sparkline_in_7d.price) {
-          // Take last 8 points to keep it simple and compact
-          const prices = match.sparkline_in_7d.price;
-          const step = Math.max(1, Math.floor(prices.length / 8));
-          const points = [];
-          for (let i = 0; i < prices.length; i += step) {
-            points.push(prices[i]);
-            if (points.length >= 8) break;
-          }
-          return { ...chart, points };
+        if (sparklines[chart.symbol]) {
+          return { ...chart, points: sparklines[chart.symbol] };
         }
         return chart;
       });
@@ -108,43 +105,46 @@ export const apiService = {
   // 2. Get Watchlist and global market stats
   async getMarketStats() {
     try {
-      const cgRes = await fetch(
-        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc`
+      // CCData Multi-price endpoint
+      const priceRes = await fetch(
+        `${CCDATA_BASE}/data/pricemultifull?fsyms=BTC,ETH,SOL,LINK,AVAX,NEAR,BAT&tsyms=USD`
       );
-      if (!cgRes.ok) throw new Error('CoinGecko watchlist fetch failed');
-      const cgData = await cgRes.json();
+      if (!priceRes.ok) throw new Error('CryptoCompare watchlist fetch failed');
+      const priceData = await priceRes.json();
 
       const watchlist = mockMarket.watchlist.map(item => {
-        const match = cgData.find(c => c.id === COIN_MAP[item.symbol]);
+        const match = priceData.RAW && priceData.RAW[item.symbol] && priceData.RAW[item.symbol].USD;
         if (match) {
           return {
             ...item,
-            price: match.current_price,
-            change24h: match.price_change_percentage_24h || 0,
-            volume24h: match.total_volume >= 1e9 
-              ? `${(match.total_volume / 1e9).toFixed(1)}B` 
-              : `${(match.total_volume / 1e6).toFixed(1)}M`
+            price: match.PRICE,
+            change24h: match.CHANGEPCT24HOUR || 0,
+            volume24h: match.VOLUME24HOURTO >= 1e9 
+              ? `${(match.VOLUME24HOURTO / 1e9).toFixed(1)}B` 
+              : `${(match.VOLUME24HOURTO / 1e6).toFixed(1)}M`
           };
         }
         return item;
       });
 
-      // Fetch global dominance/stats
-      const globalRes = await fetch(`${COINGECKO_BASE}/global`);
+      // Fetch global dominance/stats from CoinCap (CORS-friendly)
+      const globalRes = await fetch(`${COINCAP_BASE}/v2/global-markets`);
       let globalStats = mockMarket.globalStats;
       if (globalRes.ok) {
         const gJson = await globalRes.json();
         if (gJson.data) {
           const d = gJson.data;
+          const cap = parseFloat(d.totalMarketCap);
+          const vol = parseFloat(d.totalVolume24h);
           globalStats = {
-            totalMarketCap: d.total_market_cap?.usd >= 1e12 
-              ? `${(d.total_market_cap.usd / 1e12).toFixed(2)}T` 
-              : `${(d.total_market_cap.usd / 1e9).toFixed(1)}B`,
-            btcDominance: `${(d.market_cap_percentage?.btc || 51.4).toFixed(1)}%`,
-            ethDominance: `${(d.market_cap_percentage?.eth || 17.1).toFixed(1)}%`,
-            volume24h: d.total_volume?.usd >= 1e9 
-              ? `${(d.total_volume.usd / 1e9).toFixed(1)}B` 
-              : `${(d.total_volume.usd / 1e6).toFixed(1)}M`
+            totalMarketCap: cap >= 1e12 
+              ? `${(cap / 1e12).toFixed(2)}T` 
+              : `${(cap / 1e9).toFixed(1)}B`,
+            btcDominance: `${parseFloat(d.btcDominance).toFixed(1)}%`,
+            ethDominance: `${parseFloat(d.ethDominance).toFixed(1)}%`,
+            volume24h: vol >= 1e9 
+              ? `${(vol / 1e9).toFixed(1)}B` 
+              : `${(vol / 1e6).toFixed(1)}M`
           };
         }
       }
@@ -159,26 +159,23 @@ export const apiService = {
   // 3. Get Candlesticks data for selected coin
   async getCandles(symbol) {
     try {
-      const id = COIN_MAP[symbol] || 'bitcoin';
-      const ohlcRes = await fetch(
-        `${COINGECKO_BASE}/coins/${id}/ohlc?vs_currency=usd&days=1`
+      const histRes = await fetch(
+        `${CCDATA_BASE}/data/v2/histohour?fsym=${symbol}&tsym=USD&limit=7`
       );
-      if (!ohlcRes.ok) throw new Error('CoinGecko OHLC fetch failed');
-      const ohlcData = await ohlcRes.json();
+      if (!histRes.ok) throw new Error('CryptoCompare histohour fetch failed');
+      const histData = await histRes.json();
 
-      // Map back to CANDLES format: open, high, low, close
-      // CoinGecko returns array of [time, open, high, low, close]
-      // Limit to 7 candles to fit our SVG layout neatly
-      const subset = ohlcData.slice(-7);
-      const candles = subset.map((item) => ({
-        time: new Date(item[0]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        open: item[1],
-        high: item[2],
-        low: item[3],
-        close: item[4]
-      }));
-
-      return candles;
+      if (histData.Data && histData.Data.Data) {
+        const candles = histData.Data.Data.map((item) => ({
+          time: new Date(item.time * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          open: item.open,
+          high: item.high,
+          low: item.low,
+          close: item.close
+        }));
+        return candles;
+      }
+      throw new Error('Invalid historical candles data format');
     } catch (err) {
       console.warn('Candlestick API failed, falling back to mock:', err);
       return mockMarket.chartData.candles;
@@ -240,7 +237,7 @@ export const apiService = {
   // 5. Get Onchain stats (Funding Rates, Gas Oracle, Whale alerts)
   async getOnchainData() {
     try {
-      // Hyperliquid Futures metadata & asset contexts (No key needed)
+      // Hyperliquid Futures metadata & asset contexts
       const hlRes = await fetch(`${HYPERLIQUID_BASE}/info`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -311,27 +308,33 @@ export const apiService = {
   // 6. Get Screener Table Coins
   async getScreenerData() {
     try {
-      const cgRes = await fetch(
-        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1`
+      // CCData price list for screener coins (up to 15 coins)
+      const symbols = ['BTC', 'ETH', 'USDT', 'USDC', 'SOL', 'LINK', 'AVAX', 'NEAR', 'BAT', 'UNI', 'AAVE', 'OP', 'ARB'];
+      const priceRes = await fetch(
+        `${CCDATA_BASE}/data/pricemultifull?fsyms=${symbols.join(',')}&tsyms=USD`
       );
-      if (!cgRes.ok) throw new Error('CoinGecko markets fetch failed');
-      const cgData = await cgRes.json();
+      if (!priceRes.ok) throw new Error('CryptoCompare screener fetch failed');
+      const priceData = await priceRes.json();
 
-      const coins = cgData.map(c => {
+      const coins = symbols.map(sym => {
+        const match = priceData.RAW && priceData.RAW[sym] && priceData.RAW[sym].USD;
         let category = 'Layer 1';
-        if (['usdt', 'usdc'].includes(c.symbol.toLowerCase())) category = 'Stablecoin';
-        else if (['uni', 'aave', 'link'].includes(c.symbol.toLowerCase())) category = 'DeFi';
+        if (['USDT', 'USDC'].includes(sym)) category = 'Stablecoin';
+        else if (['UNI', 'AAVE', 'LINK'].includes(sym)) category = 'DeFi';
+
+        const capVal = match ? match.MKTCAP : 0;
+        const volVal = match ? match.VOLUME24HOURTO : 0;
 
         return {
-          symbol: c.symbol.toUpperCase(),
-          name: c.name,
-          marketCap: c.market_cap >= 1e12 
-            ? `${(c.market_cap / 1e12).toFixed(2)}T` 
-            : `${(c.market_cap / 1e9).toFixed(1)}B`,
-          volume24h: c.total_volume >= 1e9 
-            ? `${(c.total_volume / 1e9).toFixed(1)}B` 
-            : `${(c.total_volume / 1e6).toFixed(1)}M`,
-          change24h: c.price_change_percentage_24h || 0,
+          symbol: sym,
+          name: sym === 'BTC' ? 'Bitcoin' : sym === 'ETH' ? 'Ethereum' : sym === 'USDT' ? 'Tether' : sym === 'USDC' ? 'USD Coin' : sym === 'SOL' ? 'Solana' : sym === 'LINK' ? 'Chainlink' : sym === 'AVAX' ? 'Avalanche' : sym === 'NEAR' ? 'Near Protocol' : sym === 'BAT' ? 'Basic Att. Token' : sym === 'UNI' ? 'Uniswap' : sym === 'AAVE' ? 'Aave' : sym === 'OP' ? 'Optimism' : 'Arbitrum',
+          marketCap: capVal >= 1e9 
+            ? `${(capVal / 1e9).toFixed(1)}B` 
+            : `${(capVal / 1e6).toFixed(1)}M`,
+          volume24h: volVal >= 1e9 
+            ? `${(volVal / 1e9).toFixed(1)}B` 
+            : `${(volVal / 1e6).toFixed(1)}M`,
+          change24h: match ? match.CHANGEPCT24HOUR : 0,
           category
         };
       });

@@ -53,11 +53,22 @@
 }
 
 .btn-icon {
-  font-size: 1.15rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 24px;
+}
+
+.nav-svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  transition: transform 0.2s ease;
+}
+
+.sidenav-btn:hover .nav-svg,
+.sidenav-btn.active .nav-svg {
+  transform: scale(1.1);
 }
 
 .btn-label {

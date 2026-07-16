@@ -1,13 +1,17 @@
-.whale-panel {
-  display: flex;
-  flex-direction: column;
+.whale-workspace {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
   gap: 20px;
 }
 
-/* Top widgets row */
-.whale-top-widgets {
-  display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
+.whale-alerts-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.whale-sidebar-col {
+  display: flex;
+  flex-direction: column;
   gap: 20px;
 }
 
@@ -180,8 +184,9 @@
 }
 
 @media (max-width: 900px) {
-  .whale-top-widgets {
+  .whale-workspace {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
   .whale-alert-row {
     flex-direction: column;

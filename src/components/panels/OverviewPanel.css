@@ -72,8 +72,28 @@
 /* Overview Layout Grid */
 .overview-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(12, 1fr);
   gap: 20px;
+}
+
+.chart-mini-card {
+  grid-column: span 4;
+}
+
+.fear-greed-card {
+  grid-column: span 4;
+}
+
+.news-mini-card {
+  grid-column: span 8;
+}
+
+.portfolio-summary-card {
+  grid-column: span 4;
+}
+
+.whale-mini-card {
+  grid-column: span 12;
 }
 
 /* Panel Card Base */
@@ -241,12 +261,14 @@
 /* Responsive grid layouts */
 @media (max-width: 1024px) {
   .overview-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .overview-grid {
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .chart-mini-card,
+  .fear-greed-card,
+  .news-mini-card,
+  .portfolio-summary-card,
+  .whale-mini-card {
+    grid-column: auto;
   }
 }

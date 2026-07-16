@@ -6,10 +6,42 @@ export default function WhalePanel() {
   const { whaleAlerts, gasTracker, fundingRates } = mockOnchain;
 
   return (
-    <div className="whale-panel">
+    <div className="whale-workspace">
       
-      {/* Top row widgets: Gas Tracker & Stats */}
-      <div className="whale-top-widgets">
+      {/* Left Column: Whale Alerts (60% width) */}
+      <div className="whale-alerts-col">
+        <div className="whale-alerts-feed">
+          <div className="panel-header-row">
+            <h3 className="panel-title font-heading">Live On-Chain Whale Scanners</h3>
+            <span className="stealth-indicator font-mono">SCAN_LIVE_OK</span>
+          </div>
+
+          <div className="alerts-list">
+            {whaleAlerts.map((w) => (
+              <div className="whale-alert-row font-mono" key={w.id}>
+                <div className="alert-time">{w.time}</div>
+                
+                <div className="alert-direction">
+                  <span className={`direction-badge ${w.direction}`}>
+                    {w.direction.replace('_', ' ').toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="alert-content">
+                  Moved <span className="highlight-amount">{w.amount}</span> worth <span className="highlight-val">{w.usdValue}</span> {w.exchange ? `to ${w.exchange}` : ''}
+                </div>
+
+                <div className="alert-hash" title="Transaction Hash">
+                  <code>0x{Math.random().toString(16).substring(2, 6)}...{Math.random().toString(16).substring(2, 6)}</code>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right Column: Gas Tracker & Funding Rates stacked (40% width) */}
+      <div className="whale-sidebar-col">
         
         {/* Gas Tracker widget */}
         <div className="whale-card gas-widget">
@@ -53,36 +85,6 @@ export default function WhalePanel() {
           </table>
         </div>
 
-      </div>
-
-      {/* Main Whale alerts feed */}
-      <div className="whale-alerts-feed">
-        <div className="panel-header-row">
-          <h3 className="panel-title font-heading">Live On-Chain Whale Scanners</h3>
-          <span className="stealth-indicator font-mono">SCAN_LIVE_OK</span>
-        </div>
-
-        <div className="alerts-list">
-          {whaleAlerts.map((w) => (
-            <div className="whale-alert-row font-mono" key={w.id}>
-              <div className="alert-time">{w.time}</div>
-              
-              <div className="alert-direction">
-                <span className={`direction-badge ${w.direction}`}>
-                  {w.direction.replace('_', ' ').toUpperCase()}
-                </span>
-              </div>
-
-              <div className="alert-content">
-                Moved <span className="highlight-amount">{w.amount}</span> worth <span className="highlight-val">{w.usdValue}</span> {w.exchange ? `to ${w.exchange}` : ''}
-              </div>
-
-              <div className="alert-hash" title="Transaction Hash">
-                <code>0x{Math.random().toString(16).substring(2, 6)}...{Math.random().toString(16).substring(2, 6)}</code>
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
 
     </div>

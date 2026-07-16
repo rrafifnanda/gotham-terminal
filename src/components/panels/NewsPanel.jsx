@@ -1,15 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './NewsPanel.css';
+import { apiService } from '../../services/apiService';
 import { mockNews } from '../../mock/mockNews';
 
 export default function NewsPanel() {
-  const { articles, fearGreedIndex } = mockNews;
+  const [articles, setArticles] = useState(mockNews.articles);
+  const [fearGreedIndex, setFearGreedIndex] = useState(mockNews.fearGreedIndex);
   const [selectedCoinFilter, setSelectedCoinFilter] = useState('ALL');
   const [selectedSentimentFilter, setSelectedSentimentFilter] = useState('ALL');
 
+  useEffect(() => {
+    let active = true;
+    const fetchNews = async () => {
+      const res = await apiService.getNewsPage();
+      if (active) {
+        setArticles(res.articles);
+        setFearGreedIndex(res.fearGreedIndex);
+      }
+    };
+    fetchNews();
+    const interval = setInterval(fetchNews, 60000); // news updates every 60s
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
+
   // Filter logic
   const filteredArticles = articles.filter((article) => {
-    const matchesCoin = selectedCoinFilter === 'ALL' || article.relatedCoins.includes(selectedCoinFilter);
+    const matchesCoin = selectedCoinFilter === 'ALL' || 
+                        article.relatedCoins.some(coin => coin.toLowerCase() === selectedCoinFilter.toLowerCase());
     const matchesSentiment = selectedSentimentFilter === 'ALL' || article.sentiment === selectedSentimentFilter.toLowerCase();
     return matchesCoin && matchesSentiment;
   });

@@ -1,9 +1,28 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import './WhalePanel.css';
+import { apiService } from '../../services/apiService';
 import { mockOnchain } from '../../mock/mockOnchain';
 
 export default function WhalePanel() {
-  const { whaleAlerts, gasTracker, fundingRates } = mockOnchain;
+  const [data, setData] = useState(mockOnchain);
+
+  useEffect(() => {
+    let active = true;
+    const fetchOnchain = async () => {
+      const res = await apiService.getOnchainData();
+      if (active) {
+        setData(res);
+      }
+    };
+    fetchOnchain();
+    const interval = setInterval(fetchOnchain, 15000); // refresh every 15s
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
+
+  const { whaleAlerts, gasTracker, fundingRates } = data;
 
   return (
     <div className="whale-workspace">

@@ -1,12 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './ScreenerPanel.css';
+import { apiService } from '../../services/apiService';
 import { mockScreener } from '../../mock/mockScreener';
 
 export default function ScreenerPanel() {
+  const [coins, setCoins] = useState(mockScreener.coins);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [sortField, setSortField] = useState('change24h');
   const [sortAsc, setSortAsc] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const fetchScreener = async () => {
+      const res = await apiService.getScreenerData();
+      if (active) {
+        setCoins(res.coins);
+      }
+    };
+    fetchScreener();
+    const interval = setInterval(fetchScreener, 30000); // refresh every 30s
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   // Categories list
   const categories = ['ALL', 'Layer 1', 'DeFi', 'Stablecoin'];
@@ -21,7 +39,7 @@ export default function ScreenerPanel() {
   };
 
   // Filter & Sort
-  const processedCoins = mockScreener.coins.filter(c => {
+  const processedCoins = coins.filter(c => {
     const matchesSearch = c.symbol.toLowerCase().includes(search.toLowerCase()) || 
                           c.name.toLowerCase().includes(search.toLowerCase());
     const matchesCategory = selectedCategory === 'ALL' || c.category === selectedCategory;
@@ -30,18 +48,17 @@ export default function ScreenerPanel() {
     let valA = a[sortField];
     let valB = b[sortField];
 
-    // Remove suffix for numeric comparison if needed (e.g. "1.34T" or "28.4B")
-    const cleanNum = (val) => {
-      if (typeof val === 'number') return val;
-      if (val.endsWith('T')) return parseFloat(val) * 1e12;
-      if (val.endsWith('B')) return parseFloat(val) * 1e9;
-      if (val.endsWith('M')) return parseFloat(val) * 1e6;
-      return parseFloat(val);
-    };
-
-    if (sortField === 'marketCap' || sortField === 'volume24h') {
-      valA = cleanNum(valA);
-      valB = cleanNum(valB);
+    // Clean numeric values for proper sorting
+    if (typeof valA === 'string' && (valA.endsWith('T') || valA.endsWith('B') || valA.endsWith('M'))) {
+      const parseValue = (val) => {
+        const num = parseFloat(val);
+        if (val.endsWith('T')) return num * 1e12;
+        if (val.endsWith('B')) return num * 1e9;
+        if (val.endsWith('M')) return num * 1e6;
+        return num;
+      };
+      valA = parseValue(valA);
+      valB = parseValue(valB);
     }
 
     if (valA < valB) return sortAsc ? -1 : 1;
@@ -51,27 +68,27 @@ export default function ScreenerPanel() {
 
   return (
     <div className="screener-panel">
-      {/* Control row */}
+      {/* Search & Filter Controls */}
       <div className="screener-controls">
         
-        {/* Search Input */}
-        <div className="screener-search font-heading">
+        {/* Search */}
+        <div className="search-box">
           <input 
-            type="text"
-            placeholder="Search symbol or name..."
+            type="text" 
+            placeholder="Search coin by name or ticker..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="screener-search-input"
+            className="screener-search-input font-heading"
           />
         </div>
 
         {/* Category filters */}
-        <div className="screener-filters font-heading">
+        <div className="category-filters font-heading">
           {categories.map(cat => (
             <button 
               key={cat} 
               onClick={() => setSelectedCategory(cat)}
-              className={`filter-btn ${selectedCategory === cat ? 'active' : ''}`}
+              className={`cat-btn ${selectedCategory === cat ? 'active' : ''}`}
             >
               {cat}
             </button>
@@ -80,47 +97,37 @@ export default function ScreenerPanel() {
 
       </div>
 
-      {/* Grid Screener Table */}
-      <div className="screener-table-card">
-        <div className="screener-table-wrapper">
-          <table className="screener-table">
-            <thead>
-              <tr className="font-heading">
-                <th onClick={() => handleSort('symbol')} className="sortable">Asset {sortField === 'symbol' ? (sortAsc ? '▲' : '▼') : ''}</th>
-                <th onClick={() => handleSort('category')} className="sortable">Category {sortField === 'category' ? (sortAsc ? '▲' : '▼') : ''}</th>
-                <th onClick={() => handleSort('marketCap')} className="sortable text-right">Market Cap {sortField === 'marketCap' ? (sortAsc ? '▲' : '▼') : ''}</th>
-                <th onClick={() => handleSort('volume24h')} className="sortable text-right">24h Volume {sortField === 'volume24h' ? (sortAsc ? '▲' : '▼') : ''}</th>
-                <th onClick={() => handleSort('change24h')} className="sortable text-right">24h Chg {sortField === 'change24h' ? (sortAsc ? '▲' : '▼') : ''}</th>
+      {/* Coins Table */}
+      <div className="screener-table-wrapper">
+        <table className="screener-table">
+          <thead>
+            <tr className="font-heading">
+              <th onClick={() => handleSort('name')} className="sortable-th">Asset {sortField === 'name' ? (sortAsc ? '▲' : '▼') : ''}</th>
+              <th onClick={() => handleSort('marketCap')} className="sortable-th text-right">Market Cap {sortField === 'marketCap' ? (sortAsc ? '▲' : '▼') : ''}</th>
+              <th onClick={() => handleSort('volume24h')} className="sortable-th text-right">24H Volume {sortField === 'volume24h' ? (sortAsc ? '▲' : '▼') : ''}</th>
+              <th onClick={() => handleSort('change24h')} className="sortable-th text-right">24H Change {sortField === 'change24h' ? (sortAsc ? '▲' : '▼') : ''}</th>
+              <th onClick={() => handleSort('category')} className="sortable-th">Category {sortField === 'category' ? (sortAsc ? '▲' : '▼') : ''}</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono">
+            {processedCoins.map((coin, index) => (
+              <tr key={index}>
+                <td className="font-heading bold">
+                  <span className="ticker-badge">{coin.symbol}</span>
+                  <span className="coin-full-name">{coin.name}</span>
+                </td>
+                <td className="text-right">${coin.marketCap}</td>
+                <td className="text-right">${coin.volume24h}</td>
+                <td className={`text-right ${coin.change24h >= 0 ? 'up' : 'down'}`}>
+                  {coin.change24h >= 0 ? '+' : ''}{coin.change24h.toFixed(2)}%
+                </td>
+                <td>
+                  <span className="category-tag">{coin.category}</span>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {processedCoins.length > 0 ? (
-                processedCoins.map((coin, index) => (
-                  <tr key={index} className="screener-row">
-                    <td>
-                      <div className="coin-info">
-                        <span className="coin-symbol font-heading">{coin.symbol}</span>
-                        <span className="coin-name">{coin.name}</span>
-                      </div>
-                    </td>
-                    <td><span className="category-badge font-mono">{coin.category}</span></td>
-                    <td className="font-mono text-right">${coin.marketCap}</td>
-                    <td className="font-mono text-right">${coin.volume24h}</td>
-                    <td className={`font-mono text-right ${coin.change24h > 0 ? 'up' : coin.change24h < 0 ? 'down' : ''}`}>
-                      {coin.change24h > 0 ? '+' : ''}{coin.change24h.toFixed(2)}%
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="5" className="screener-empty font-mono">
-                    No coins found matching criteria.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

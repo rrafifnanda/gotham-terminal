@@ -1,11 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './MarketPanel.css';
+import { apiService } from '../../services/apiService';
 import { mockMarket } from '../../mock/mockMarket';
 
 export default function MarketPanel() {
-  const { watchlist, globalStats, chartData } = mockMarket;
-  const [selectedCoin, setSelectedCoin] = useState(watchlist[0]); // Default to first watchlist item
-  const [timeframe, setTimeframe] = useState(chartData.timeframe);
+  const [watchlist, setWatchlist] = useState(mockMarket.watchlist);
+  const [globalStats, setGlobalStats] = useState(mockMarket.globalStats);
+  const [candles, setCandles] = useState(mockMarket.chartData.candles);
+  const [selectedCoin, setSelectedCoin] = useState(mockMarket.watchlist[0]);
+  const [timeframe, setTimeframe] = useState('1D');
+
+  // Load watchlist & global stats
+  useEffect(() => {
+    let active = true;
+    const fetchStats = async () => {
+      const res = await apiService.getMarketStats();
+      if (active) {
+        setWatchlist(res.watchlist);
+        setGlobalStats(res.globalStats);
+        // Keep selectedCoin details updated
+        const match = res.watchlist.find(c => c.symbol === selectedCoin.symbol);
+        if (match) setSelectedCoin(match);
+      }
+    };
+    fetchStats();
+    const interval = setInterval(fetchStats, 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [selectedCoin.symbol]);
+
+  // Load candles when symbol or timeframe changes
+  useEffect(() => {
+    let active = true;
+    const fetchCandles = async () => {
+      const data = await apiService.getCandles(selectedCoin.symbol);
+      if (active) {
+        setCandles(data);
+      }
+    };
+    fetchCandles();
+  }, [selectedCoin.symbol, timeframe]);
 
   const handleSelectCoin = (coin) => {
     setSelectedCoin(coin);
@@ -95,19 +131,22 @@ export default function MarketPanel() {
               <line x1="0" y1="200" x2="500" y2="200" stroke="#1d1d22" strokeDasharray="2" />
 
               {/* Candles - dynamic rendering based on active coin direction */}
-              {chartData.candles.map((candle, idx) => {
+              {candles.map((candle, idx) => {
                 const xPos = 40 + idx * 60;
                 
-                // Let's modify height slightly depending on selected coin index so it looks dynamic!
-                const factor = selectedCoin.change24h >= 0 ? 1 : 0.8;
-                
-                const openVal = candle.open * factor;
-                const closeVal = candle.close * factor;
-                const highVal = candle.high * factor;
-                const lowVal = candle.low * factor;
+                const openVal = candle.open;
+                const closeVal = candle.close;
+                const highVal = candle.high;
+                const lowVal = candle.low;
 
-                // Scale formulas to fit in 220px height
-                const scale = (val) => 220 - ((val - 50000) / 20000) * 180;
+                // Find min/max values of all visible candles to auto scale height precisely
+                const allVals = candles.flatMap(c => [c.open, c.close, c.high, c.low]);
+                const minVal = Math.min(...allVals);
+                const maxVal = Math.max(...allVals);
+                const range = maxVal - minVal || 1;
+
+                // Scale formulas to fit in 220px height with 20px padding top/bottom
+                const scale = (val) => 200 - ((val - minVal) / range) * 160;
                 
                 const yOpen = scale(openVal);
                 const yClose = scale(closeVal);

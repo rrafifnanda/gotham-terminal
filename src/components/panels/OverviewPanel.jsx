@@ -1,18 +1,39 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import './OverviewPanel.css';
+import { apiService } from '../../services/apiService';
 import { mockOverview } from '../../mock/mockOverview';
 import { mockMarket } from '../../mock/mockMarket';
 
 export default function OverviewPanel({ onNavigateTab }) {
+  const [data, setData] = useState(mockOverview);
+  const [globalStats, setGlobalStats] = useState(mockMarket.globalStats);
+
+  useEffect(() => {
+    let active = true;
+    const fetchData = async () => {
+      const overviewRes = await apiService.getOverviewData();
+      const statsRes = await apiService.getMarketStats();
+      if (active) {
+        setData(overviewRes);
+        setGlobalStats(statsRes.globalStats);
+      }
+    };
+    fetchData();
+    // Poll every 15 seconds as per Spec 7
+    const interval = setInterval(fetchData, 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
+
   const handleMarketNavigate = () => onNavigateTab('market');
   const handleNewsNavigate = () => onNavigateTab('news');
   const handleWhaleNavigate = () => onNavigateTab('whale');
 
-  const { tickers, miniCharts, latestNews, fearGreedIndex, portfolioSummary, whaleAlerts } = mockOverview;
-  const { globalStats } = mockMarket;
+  const { tickers, miniCharts, latestNews, fearGreedIndex, portfolioSummary, whaleAlerts } = data;
 
   // Render BTC and ETH sparkline paths dynamically based on data points
-  // ponytail: inline simple function mapping array numbers to SVG coordinate paths.
   const getSparklinePath = (points) => {
     if (!points || points.length === 0) return '';
     const min = Math.min(...points);
@@ -33,7 +54,7 @@ export default function OverviewPanel({ onNavigateTab }) {
           {tickers.concat(tickers).map((coin, index) => (
             <div className="ticker-banner-item" key={index} onClick={handleMarketNavigate}>
               <span className="sym font-heading">{coin.symbol}</span>
-              <span className="val font-mono">${coin.price.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+              <span className="val font-mono">${coin.price.toLocaleString(undefined, {minimumFractionDigits: coin.price < 1 ? 3 : 2})}</span>
               <span className={`pct font-mono ${coin.change24h >= 0 ? 'up' : 'down'}`}>
                 {coin.change24h >= 0 ? '▲' : '▼'}{Math.abs(coin.change24h).toFixed(2)}%
               </span>
@@ -63,7 +84,7 @@ export default function OverviewPanel({ onNavigateTab }) {
               <div className="card-header-row">
                 <span className="card-title font-heading">{chart.symbol}/USDT Sparkline</span>
                 <span className={`${isUp ? 'price-up' : 'price-down'} font-mono`}>
-                  ${coinData.price.toLocaleString(undefined, {minimumFractionDigits: 2})} ({isUp ? '+' : ''}{coinData.change24h.toFixed(2)}%)
+                  ${coinData.price.toLocaleString(undefined, {minimumFractionDigits: coinData.price < 1 ? 3 : 2})} ({isUp ? '+' : ''}{coinData.change24h.toFixed(2)}%)
                 </span>
               </div>
               <div className="spark-wrapper">

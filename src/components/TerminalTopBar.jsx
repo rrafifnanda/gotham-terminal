@@ -4,11 +4,14 @@ import './TerminalTopBar.css';
 const COIN_LIST = [
   { symbol: 'BTC', name: 'Bitcoin' },
   { symbol: 'ETH', name: 'Ethereum' },
+  { symbol: 'BNB', name: 'BNB' },
   { symbol: 'SOL', name: 'Solana' },
-  { symbol: 'LINK', name: 'Chainlink' },
-  { symbol: 'AVAX', name: 'Avalanche' },
-  { symbol: 'NEAR', name: 'Near Protocol' },
-  { symbol: 'BAT', name: 'Basic Att. Token' }
+  { symbol: 'XRP', name: 'XRP' },
+  { symbol: 'ADA', name: 'Cardano' },
+  { symbol: 'DOGE', name: 'Dogecoin' },
+  { symbol: 'SHIB', name: 'Shiba Inu' },
+  { symbol: 'DOT', name: 'Polkadot' },
+  { symbol: 'AVAX', name: 'Avalanche' }
 ];
 
 export default function TerminalTopBar({ onExit, onNavigateTab }) {

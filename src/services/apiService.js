@@ -6,15 +6,31 @@ const ALTERNATIVE_BASE = import.meta.env.VITE_ALTERNATIVE_API_URL || 'https://ap
 const HYPERLIQUID_BASE = import.meta.env.VITE_HYPERLIQUID_API_URL || 'https://api.hyperliquid.xyz';
 const NEWS_API_URL = import.meta.env.VITE_NEWS_API_URL || 'https://api.rss2json.com/v1/api.json?rss_url=https://cointelegraph.com/rss';
 
-// Mapping coin symbols to CoinGecko API IDs
+// Mapping top 10 major coin symbols to CoinGecko API IDs
 const COIN_MAP = {
   'BTC': 'bitcoin',
   'ETH': 'ethereum',
+  'BNB': 'binancecoin',
   'SOL': 'solana',
-  'LINK': 'chainlink',
-  'AVAX': 'avalanche-2',
-  'NEAR': 'near',
-  'BAT': 'basic-attention-token'
+  'XRP': 'ripple',
+  'ADA': 'cardano',
+  'DOGE': 'dogecoin',
+  'SHIB': 'shiba-inu',
+  'DOT': 'polkadot',
+  'AVAX': 'avalanche-2'
+};
+
+const COIN_NAMES = {
+  'BTC': 'Bitcoin',
+  'ETH': 'Ethereum',
+  'BNB': 'BNB',
+  'SOL': 'Solana',
+  'XRP': 'Ripple',
+  'ADA': 'Cardano',
+  'DOGE': 'Dogecoin',
+  'SHIB': 'Shiba Inu',
+  'DOT': 'Polkadot',
+  'AVAX': 'Avalanche'
 };
 
 // Helper to determine sentiment and related coins from title/desc
@@ -28,7 +44,7 @@ const processRssNews = (rssItems) => {
     if (titleLower.includes('bitcoin') || titleLower.includes('btc')) relatedCoins.push('BTC');
     if (titleLower.includes('ethereum') || titleLower.includes('eth')) relatedCoins.push('ETH');
     if (titleLower.includes('solana') || titleLower.includes('sol')) relatedCoins.push('SOL');
-    if (titleLower.includes('chainlink') || titleLower.includes('link')) relatedCoins.push('LINK');
+    if (titleLower.includes('ripple') || titleLower.includes('xrp')) relatedCoins.push('XRP');
     
     if (relatedCoins.length === 0) {
       relatedCoins.push('BTC');
@@ -166,14 +182,10 @@ export const apiService = {
         price = hlPrices[symbol].price;
         change24h = hlPrices[symbol].change24h;
       }
-      if (price === 0 && symbol === 'BAT') {
-        price = 0.248;
-        change24h = 0;
-      }
 
       return {
         symbol,
-        name: symbol === 'BTC' ? 'Bitcoin' : symbol === 'ETH' ? 'Ethereum' : symbol === 'SOL' ? 'Solana' : symbol === 'LINK' ? 'Chainlink' : symbol === 'AVAX' ? 'Avalanche' : symbol === 'NEAR' ? 'Near Protocol' : 'Basic Att. Token',
+        name: match ? match.name : (COIN_NAMES[symbol] || symbol),
         price,
         change24h
       };
@@ -267,15 +279,10 @@ export const apiService = {
         change24h = hlPrices[symbol].change24h;
         volume24h = hlPrices[symbol].volume24h;
       }
-      if (price === 0 && symbol === 'BAT') {
-        price = 0.248;
-        change24h = 0;
-        volume24h = '12.4M';
-      }
 
       return {
         symbol,
-        name: symbol === 'BTC' ? 'Bitcoin' : symbol === 'ETH' ? 'Ethereum' : symbol === 'SOL' ? 'Solana' : symbol === 'LINK' ? 'Chainlink' : symbol === 'AVAX' ? 'Avalanche' : symbol === 'NEAR' ? 'Near Protocol' : 'Basic Att. Token',
+        name: match ? match.name : (COIN_NAMES[symbol] || symbol),
         price,
         change24h,
         volume24h
@@ -303,7 +310,6 @@ export const apiService = {
       }
     } catch (e) {
       console.warn('Global stats fetch failed:', e);
-      // Construct fallback cap using Hyperliquid prices if possible
       if (hlPrices.BTC) {
         globalStats = {
           totalMarketCap: '2.34T',
@@ -362,7 +368,7 @@ export const apiService = {
           body: JSON.stringify({
             type: 'candleSnapshot',
             req: {
-              coin: symbol === 'BAT' ? 'BTC' : symbol,
+              coin: symbol,
               interval,
               startTime,
               endTime
@@ -542,14 +548,13 @@ export const apiService = {
         };
       });
     } else {
-      // Fallback screener populate from Hyperliquid prices
       coins = Object.keys(hlPrices).map((symbol) => {
         const item = hlPrices[symbol];
         let category = 'Layer 1';
         if (symbol === 'LINK') category = 'DeFi';
         return {
           symbol,
-          name: symbol === 'BTC' ? 'Bitcoin' : symbol === 'ETH' ? 'Ethereum' : symbol === 'SOL' ? 'Solana' : symbol === 'LINK' ? 'Chainlink' : symbol === 'AVAX' ? 'Avalanche' : symbol === 'NEAR' ? 'Near Protocol' : symbol,
+          name: COIN_NAMES[symbol] || symbol,
           marketCap: symbol === 'BTC' ? '1.24T' : symbol === 'ETH' ? '222.4B' : '15.6B',
           volume24h: item.volume24h,
           change24h: item.change24h,

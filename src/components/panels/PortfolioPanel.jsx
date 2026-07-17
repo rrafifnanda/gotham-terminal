@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import './PortfolioPanel.css';
-import { mockPortfolio } from '../../mock/mockPortfolio';
 
 export default function PortfolioPanel() {
-  const [holdings, setHoldings] = useState(mockPortfolio.holdings);
+  const [holdings, setHoldings] = useState([]);
   const [coinInput, setCoinInput] = useState('BTC');
   const [amountInput, setAmountInput] = useState('');
   const [buyPriceInput, setBuyPriceInput] = useState('');

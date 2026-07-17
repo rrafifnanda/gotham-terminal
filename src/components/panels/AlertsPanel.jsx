@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import './AlertsPanel.css';
-import { mockAlerts } from '../../mock/mockAlerts';
 
 export default function AlertsPanel() {
-  const [alerts, setAlerts] = useState(mockAlerts.activeAlerts);
+  const [alerts, setAlerts] = useState([]);
 
-  const history = mockAlerts.triggeredHistory;
+  const history = [];
 
   const [coinInput, setCoinInput] = useState('BTC');
   const [conditionInput, setConditionInput] = useState('above');

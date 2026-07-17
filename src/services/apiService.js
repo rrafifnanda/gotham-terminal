@@ -1,9 +1,4 @@
-// ponytail: Real CORS-friendly API integration service with robust mock data fallbacks
-import { mockOverview } from '../mock/mockOverview';
-import { mockMarket } from '../mock/mockMarket';
-import { mockNews } from '../mock/mockNews';
-import { mockOnchain } from '../mock/mockOnchain';
-import { mockScreener } from '../mock/mockScreener';
+// ponytail: Real API integration service with clean fallback structures (zero mock files)
 
 // API Base URLs loaded from environment variables
 const COINGECKO_BASE = import.meta.env.VITE_COINGECKO_API_URL || 'https://api.coingecko.com/api/v3';
@@ -29,7 +24,6 @@ const processRssNews = (rssItems) => {
     const titleLower = item.title.toLowerCase();
     const descLower = (item.description || '').toLowerCase();
     
-    // Find related coins
     const relatedCoins = [];
     if (titleLower.includes('bitcoin') || titleLower.includes('btc')) relatedCoins.push('BTC');
     if (titleLower.includes('ethereum') || titleLower.includes('eth')) relatedCoins.push('ETH');
@@ -37,10 +31,9 @@ const processRssNews = (rssItems) => {
     if (titleLower.includes('chainlink') || titleLower.includes('link')) relatedCoins.push('LINK');
     
     if (relatedCoins.length === 0) {
-      relatedCoins.push('BTC'); // default tag
+      relatedCoins.push('BTC');
     }
 
-    // Determine sentiment
     let sentiment = 'neutral';
     const positiveKeywords = ['bullish', 'approve', 'rise', 'rises', 'up', 'gain', 'gains', 'high', 'surge', 'surges', 'green'];
     const negativeKeywords = ['bearish', 'investigate', 'drop', 'drops', 'down', 'loss', 'losses', 'low', 'fall', 'falls', 'red', 'hack', 'manipulation', 'lawsuit'];
@@ -51,9 +44,8 @@ const processRssNews = (rssItems) => {
     if (hasPositive && !hasNegative) sentiment = 'positive';
     else if (hasNegative && !hasPositive) sentiment = 'negative';
 
-    // Clean up description HTML
     let cleanedDesc = item.description || '';
-    cleanedDesc = cleanedDesc.replace(/<[^>]*>/g, '').trim(); // strip HTML tags
+    cleanedDesc = cleanedDesc.replace(/<[^>]*>/g, '').trim();
     if (cleanedDesc.length > 180) {
       cleanedDesc = cleanedDesc.substring(0, 180) + '...';
     }
@@ -83,7 +75,7 @@ export const apiService = {
 
       // Alternative.me for Fear & Greed Index
       const fngRes = await fetch(`${ALTERNATIVE_BASE}/fng/`);
-      let fngData = mockOverview.fearGreedIndex;
+      let fngData = { value: 50, label: 'Neutral' };
       if (fngRes.ok) {
         const fngJson = await fngRes.json();
         if (fngJson.data && fngJson.data[0]) {
@@ -97,7 +89,7 @@ export const apiService = {
 
       // RSS News Feed
       const newsRes = await fetch(NEWS_API_URL);
-      let latestNews = mockOverview.latestNews;
+      let latestNews = [];
       if (newsRes.ok) {
         const newsJson = await newsRes.json();
         if (newsJson.items && newsJson.items.length > 0) {
@@ -111,32 +103,30 @@ export const apiService = {
         }
       }
 
-      // Map API response to mockOverview format
-      const tickers = mockOverview.tickers.map(item => {
-        const match = cgData.find(c => c.id === COIN_MAP[item.symbol]);
-        if (match) {
-          return {
-            ...item,
-            price: match.current_price,
-            change24h: match.price_change_percentage_24h_in_currency || match.price_change_percentage_24h || 0
-          };
-        }
-        return item;
+      // Map API response
+      const tickers = Object.keys(COIN_MAP).map(symbol => {
+        const match = cgData.find(c => c.id === COIN_MAP[symbol]);
+        return {
+          symbol,
+          name: symbol === 'BTC' ? 'Bitcoin' : symbol === 'ETH' ? 'Ethereum' : symbol === 'SOL' ? 'Solana' : symbol === 'LINK' ? 'Chainlink' : symbol === 'AVAX' ? 'Avalanche' : symbol === 'NEAR' ? 'Near Protocol' : 'Basic Att. Token',
+          price: match ? match.current_price : 0,
+          change24h: match ? (match.price_change_percentage_24h_in_currency || match.price_change_percentage_24h || 0) : 0
+        };
       });
 
-      const miniCharts = mockOverview.miniCharts.map(chart => {
-        const match = cgData.find(c => c.id === COIN_MAP[chart.symbol]);
+      const miniCharts = ['BTC', 'ETH'].map(symbol => {
+        const match = cgData.find(c => c.id === COIN_MAP[symbol]);
+        let points = [0, 0, 0, 0, 0, 0, 0, 0];
         if (match && match.sparkline_in_7d && match.sparkline_in_7d.price) {
           const prices = match.sparkline_in_7d.price;
           const step = Math.max(1, Math.floor(prices.length / 8));
-          const points = [];
+          points = [];
           for (let i = 0; i < prices.length; i += step) {
             points.push(prices[i]);
             if (points.length >= 8) break;
           }
-          return { ...chart, points };
         }
-        return chart;
+        return { symbol, points };
       });
 
       return {
@@ -144,12 +134,20 @@ export const apiService = {
         miniCharts,
         latestNews,
         fearGreedIndex: fngData,
-        portfolioSummary: mockOverview.portfolioSummary,
-        whaleAlerts: mockOverview.whaleAlerts
+        portfolioSummary: { totalValue: 0, pnl24h: 0 },
+        whaleAlerts: []
       };
     } catch (err) {
-      console.warn('Overview API failed, falling back to mock:', err);
-      return mockOverview;
+      console.error('Overview API failed:', err);
+      // Return empty defaults to prevent app crash
+      return {
+        tickers: Object.keys(COIN_MAP).map(s => ({ symbol: s, name: s, price: 0, change24h: 0 })),
+        miniCharts: ['BTC', 'ETH'].map(s => ({ symbol: s, points: [0,0,0,0,0,0,0,0] })),
+        latestNews: [],
+        fearGreedIndex: { value: 50, label: 'Neutral' },
+        portfolioSummary: { totalValue: 0, pnl24h: 0 },
+        whaleAlerts: []
+      };
     }
   },
 
@@ -162,24 +160,19 @@ export const apiService = {
       if (!cgRes.ok) throw new Error('CoinGecko watchlist fetch failed');
       const cgData = await cgRes.json();
 
-      const watchlist = mockMarket.watchlist.map(item => {
-        const match = cgData.find(c => c.id === COIN_MAP[item.symbol]);
-        if (match) {
-          return {
-            ...item,
-            price: match.current_price,
-            change24h: match.price_change_percentage_24h || 0,
-            volume24h: match.total_volume >= 1e9 
-              ? `${(match.total_volume / 1e9).toFixed(1)}B` 
-              : `${(match.total_volume / 1e6).toFixed(1)}M`
-          };
-        }
-        return item;
+      const watchlist = Object.keys(COIN_MAP).map(symbol => {
+        const match = cgData.find(c => c.id === COIN_MAP[symbol]);
+        return {
+          symbol,
+          name: symbol === 'BTC' ? 'Bitcoin' : symbol === 'ETH' ? 'Ethereum' : symbol === 'SOL' ? 'Solana' : symbol === 'LINK' ? 'Chainlink' : symbol === 'AVAX' ? 'Avalanche' : symbol === 'NEAR' ? 'Near Protocol' : 'Basic Att. Token',
+          price: match ? match.current_price : 0,
+          change24h: match ? (match.price_change_percentage_24h || 0) : 0,
+          volume24h: match ? (match.total_volume >= 1e9 ? `${(match.total_volume / 1e9).toFixed(1)}B` : `${(match.total_volume / 1e6).toFixed(1)}M`) : '0'
+        };
       });
 
-      // Fetch global dominance/stats
       const globalRes = await fetch(`${COINGECKO_BASE}/global`);
-      let globalStats = mockMarket.globalStats;
+      let globalStats = { totalMarketCap: '0.00T', btcDominance: '0.0%', ethDominance: '0.0%', volume24h: '0.0B' };
       if (globalRes.ok) {
         const gJson = await globalRes.json();
         if (gJson.data) {
@@ -199,8 +192,11 @@ export const apiService = {
 
       return { watchlist, globalStats };
     } catch (err) {
-      console.warn('Market Stats API failed, falling back to mock:', err);
-      return { watchlist: mockMarket.watchlist, globalStats: mockMarket.globalStats };
+      console.error('Market Stats API failed:', err);
+      return {
+        watchlist: Object.keys(COIN_MAP).map(s => ({ symbol: s, name: s, price: 0, change24h: 0, volume24h: '0' })),
+        globalStats: { totalMarketCap: '0.00T', btcDominance: '0.0%', ethDominance: '0.0%', volume24h: '0.0B' }
+      };
     }
   },
 
@@ -215,27 +211,24 @@ export const apiService = {
       const ohlcData = await ohlcRes.json();
 
       const subset = ohlcData.slice(-7);
-      const candles = subset.map((item) => ({
+      return subset.map((item) => ({
         time: new Date(item[0]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         open: item[1],
         high: item[2],
         low: item[3],
         close: item[4]
       }));
-
-      return candles;
     } catch (err) {
-      console.warn('Candlestick API failed, falling back to mock:', err);
-      return mockMarket.chartData.candles;
+      console.error('Candlestick API failed:', err);
+      return [];
     }
   },
 
   // 4. Get News Page articles and Fear & Greed history
   async getNewsPage() {
     try {
-      // Alternative.me with limit=7 for history
       const fngRes = await fetch(`${ALTERNATIVE_BASE}/fng/?limit=7`);
-      let fearGreedIndex = mockNews.fearGreedIndex;
+      let fearGreedIndex = { value: 50, label: 'Neutral', history: [50, 50, 50, 50, 50, 50, 50] };
       if (fngRes.ok) {
         const fngJson = await fngRes.json();
         if (fngJson.data && fngJson.data.length > 0) {
@@ -249,9 +242,8 @@ export const apiService = {
         }
       }
 
-      // RSS News Feed
       const newsRes = await fetch(NEWS_API_URL);
-      let articles = mockNews.articles;
+      let articles = [];
       if (newsRes.ok) {
         const newsJson = await newsRes.json();
         if (newsJson.items && newsJson.items.length > 0) {
@@ -261,21 +253,20 @@ export const apiService = {
 
       return { articles, fearGreedIndex };
     } catch (err) {
-      console.warn('News page API failed, falling back to mock:', err);
-      return mockNews;
+      console.error('News page API failed:', err);
+      return { articles: [], fearGreedIndex: { value: 50, label: 'Neutral', history: [] } };
     }
   },
 
   // 5. Get Onchain stats (Funding Rates, Gas Oracle, Whale alerts)
   async getOnchainData() {
     try {
-      // Hyperliquid Futures metadata & asset contexts
       const hlRes = await fetch(`${HYPERLIQUID_BASE}/info`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'metaAndAssetCtxs' })
       });
-      let fundingRates = mockOnchain.fundingRates;
+      let fundingRates = [];
       if (hlRes.ok) {
         const hlData = await hlRes.json();
         if (Array.isArray(hlData) && hlData.length >= 2) {
@@ -307,8 +298,7 @@ export const apiService = {
         }
       }
 
-      // Etherscan Gas oracle (if API key provided)
-      let gasTracker = mockOnchain.gasTracker;
+      let gasTracker = { low: 0, medium: 0, high: 0, unit: 'gwei' };
       const etherscanKey = import.meta.env.VITE_ETHERSCAN_API_KEY;
       if (etherscanKey) {
         const gasRes = await fetch(`https://api.etherscan.io/api?module=gastracker&action=gasoracle&apikey=${etherscanKey}`);
@@ -327,13 +317,13 @@ export const apiService = {
       }
 
       return {
-        whaleAlerts: mockOnchain.whaleAlerts,
+        whaleAlerts: [],
         gasTracker,
         fundingRates
       };
     } catch (err) {
-      console.warn('Onchain API failed, falling back to mock:', err);
-      return mockOnchain;
+      console.error('Onchain API failed:', err);
+      return { whaleAlerts: [], gasTracker: { low: 0, medium: 0, high: 0, unit: 'gwei' }, fundingRates: [] };
     }
   },
 
@@ -367,8 +357,8 @@ export const apiService = {
 
       return { coins };
     } catch (err) {
-      console.warn('Screener API failed, falling back to mock:', err);
-      return mockScreener;
+      console.error('Screener API failed:', err);
+      return { coins: [] };
     }
   }
 };

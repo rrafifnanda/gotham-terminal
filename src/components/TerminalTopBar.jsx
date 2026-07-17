@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './TerminalTopBar.css';
-import { mockOverview } from '../mock/mockOverview';
+
+const COIN_LIST = [
+  { symbol: 'BTC', name: 'Bitcoin' },
+  { symbol: 'ETH', name: 'Ethereum' },
+  { symbol: 'SOL', name: 'Solana' },
+  { symbol: 'LINK', name: 'Chainlink' },
+  { symbol: 'AVAX', name: 'Avalanche' },
+  { symbol: 'NEAR', name: 'Near Protocol' },
+  { symbol: 'BAT', name: 'Basic Att. Token' }
+];
 
 export default function TerminalTopBar({ onExit, onNavigateTab }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -20,7 +29,7 @@ export default function TerminalTopBar({ onExit, onNavigateTab }) {
   ];
 
   // Combine panels and coins for search suggestions
-  const coinsOptions = mockOverview.tickers.map(c => ({
+  const coinsOptions = COIN_LIST.map(c => ({
     type: 'coin',
     label: `📈 Chart: ${c.name} (${c.symbol}/USDT)`,
     id: 'market',

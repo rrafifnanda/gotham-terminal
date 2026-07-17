@@ -7,6 +7,8 @@ export default function NewsPanel() {
   const [fearGreedIndex, setFearGreedIndex] = useState(null);
   const [selectedCoinFilter, setSelectedCoinFilter] = useState('ALL');
   const [selectedSentimentFilter, setSelectedSentimentFilter] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const articlesPerPage = 5;
 
   useEffect(() => {
     let active = true;
@@ -25,6 +27,11 @@ export default function NewsPanel() {
     };
   }, []);
 
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCoinFilter, selectedSentimentFilter]);
+
   if (!articles || !fearGreedIndex) {
     return (
       <div className="panel-loading font-mono">
@@ -41,6 +48,11 @@ export default function NewsPanel() {
     const matchesSentiment = selectedSentimentFilter === 'ALL' || article.sentiment === selectedSentimentFilter.toLowerCase();
     return matchesCoin && matchesSentiment;
   });
+
+  // Pagination slicing
+  const totalPages = Math.ceil(filteredArticles.length / articlesPerPage);
+  const startIndex = (currentPage - 1) * articlesPerPage;
+  const paginatedArticles = filteredArticles.slice(startIndex, startIndex + articlesPerPage);
 
   return (
     <div className="news-panel">
@@ -96,8 +108,8 @@ export default function NewsPanel() {
 
       {/* Main Articles List */}
       <div className="news-feed-list">
-        {filteredArticles.length > 0 ? (
-          filteredArticles.map((article) => (
+        {paginatedArticles.length > 0 ? (
+          paginatedArticles.map((article) => (
             <article className="news-card-full" key={article.id}>
               <div className="news-card-header">
                 <div className="meta-left font-mono">
@@ -123,6 +135,27 @@ export default function NewsPanel() {
         ) : (
           <div className="news-empty-state font-mono">
             No articles match the selected filters. Clear tags to see more signals.
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="news-pagination font-mono">
+            <button 
+              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} 
+              disabled={currentPage === 1}
+              className="pag-btn"
+            >
+              &lt; PREV
+            </button>
+            <span className="pag-info">PAGE {currentPage} OF {totalPages}</span>
+            <button 
+              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} 
+              disabled={currentPage === totalPages}
+              className="pag-btn"
+            >
+              NEXT &gt;
+            </button>
           </div>
         )}
       </div>

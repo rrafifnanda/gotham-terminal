@@ -22,14 +22,19 @@ const FALLBACK_TOP10 = [
 
 let cachedCoins = [...FALLBACK_TOP10];
 
-// Dynamic helper to fetch the actual top 10 coins from CoinGecko
+// Dynamic helper to fetch the actual top 10 coins from CoinGecko, excluding stablecoins
 const getCoinsList = async () => {
   try {
-    const res = await fetch(`${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=10&page=1`);
+    const res = await fetch(`${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=25&page=1`);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
-        cachedCoins = data.map(c => ({
+        const STABLECOINS = ['USDT', 'USDC', 'DAI', 'FDUSD', 'USDE', 'USDS', 'PYUSD', 'TUSD', 'USDD', 'BUSD', 'UST', 'MIM'];
+        const filtered = data.filter(c => {
+          const sym = c.symbol.toUpperCase();
+          return !STABLECOINS.includes(sym) && !sym.endsWith('USD');
+        });
+        cachedCoins = filtered.slice(0, 10).map(c => ({
           symbol: c.symbol.toUpperCase(),
           name: c.name,
           id: c.id

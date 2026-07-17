@@ -5,8 +5,6 @@ import { apiService } from '../../services/apiService';
 export default function NewsPanel() {
   const [articles, setArticles] = useState(null);
   const [fearGreedIndex, setFearGreedIndex] = useState(null);
-  const [selectedCoinFilter, setSelectedCoinFilter] = useState('ALL');
-  const [selectedSentimentFilter, setSelectedSentimentFilter] = useState('ALL');
   const [visibleCount, setVisibleCount] = useState(6);
 
   useEffect(() => {
@@ -38,11 +36,6 @@ export default function NewsPanel() {
     };
   }, []);
 
-  // Reset visible count when filters change
-  useEffect(() => {
-    setVisibleCount(6);
-  }, [selectedCoinFilter, selectedSentimentFilter]);
-
   if (!articles || !fearGreedIndex) {
     return (
       <div className="panel-loading font-mono">
@@ -52,63 +45,22 @@ export default function NewsPanel() {
     );
   }
 
-  // Filter logic
-  const filteredArticles = articles.filter((article) => {
-    const matchesCoin = selectedCoinFilter === 'ALL' || 
-                        article.relatedCoins.some(coin => coin.toLowerCase() === selectedCoinFilter.toLowerCase());
-    const matchesSentiment = selectedSentimentFilter === 'ALL' || article.sentiment === selectedSentimentFilter.toLowerCase();
-    return matchesCoin && matchesSentiment;
-  });
-
   // Infinite slice
-  const visibleArticles = filteredArticles.slice(0, visibleCount);
+  const visibleArticles = articles.slice(0, visibleCount);
 
   return (
     <div className="news-panel">
-      {/* Top Banner: Fear Greed Gauge & Filters */}
-      <div className="news-top-banner">
+      {/* Top Banner: Fear Greed Gauge (Centered, Clean Layout) */}
+      <div className="news-top-banner" style={{ gridTemplateColumns: '1fr' }}>
         
-        {/* Left Side: Fear & Greed display */}
-        <div className="news-fg-card">
-          <h4 className="panel-title font-heading">Market Sentiment</h4>
-          <div className="news-fg-row font-mono">
+        {/* Fear & Greed display */}
+        <div className="news-fg-card" style={{ maxWidth: '400px', margin: '0 auto', width: '100%' }}>
+          <h4 className="panel-title font-heading" style={{ textAlign: 'center' }}>Market Sentiment</h4>
+          <div className="news-fg-row font-mono" style={{ justifyContent: 'center', gap: '20px' }}>
             <div className="news-fg-num">{fearGreedIndex.value}</div>
             <div className="news-fg-lbl">
               <span>Fear & Greed Index</span>
               <span className="greed-color">{fearGreedIndex.label}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Side: Filters */}
-        <div className="news-filters font-heading">
-          <div className="filter-group">
-            <span className="filter-label">Coin:</span>
-            <div className="filter-options">
-              {['ALL', 'BTC', 'ETH', 'SOL'].map((coin) => (
-                <button 
-                  key={coin} 
-                  onClick={() => setSelectedCoinFilter(coin)}
-                  className={`filter-btn ${selectedCoinFilter === coin ? 'active' : ''}`}
-                >
-                  {coin}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <span className="filter-label">Sentiment:</span>
-            <div className="filter-options">
-              {['ALL', 'BULLISH', 'NEUTRAL', 'BEARISH'].map((sent) => (
-                <button 
-                  key={sent} 
-                  onClick={() => setSelectedSentimentFilter(sent)}
-                  className={`filter-btn ${selectedSentimentFilter === sent ? 'active' : ''}`}
-                >
-                  {sent}
-                </button>
-              ))}
             </div>
           </div>
         </div>
@@ -143,12 +95,12 @@ export default function NewsPanel() {
           ))
         ) : (
           <div className="news-empty-state font-mono">
-            No articles match the selected filters. Clear tags to see more signals.
+            No articles found. Check back shortly.
           </div>
         )}
 
         {/* Load More Button (Infinite feed triggers) */}
-        {visibleCount < filteredArticles.length && (
+        {visibleCount < articles.length && (
           <div className="news-pagination font-mono">
             <button 
               onClick={() => setVisibleCount(prev => prev + 6)} 

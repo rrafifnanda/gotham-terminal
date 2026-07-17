@@ -4,8 +4,8 @@ import { apiService } from '../../services/apiService';
 
 // Reusable iframe-based TradingView Chart Widget Component
 const TradingViewWidget = memo(({ symbol, timeframe }) => {
-  // Map custom ticker symbols to TradingView Binance feed
-  const tvSymbol = symbol === 'BAT' ? 'BINANCE:BATUSDT' : `BINANCE:${symbol}USDT`;
+  // Map custom ticker symbols to TradingView Binance feed (or Bybit for HYPE)
+  const tvSymbol = symbol === 'BAT' ? 'BINANCE:BATUSDT' : symbol === 'HYPE' ? 'BYBIT:HYPEUSDT' : `BINANCE:${symbol}USDT`;
   const tvInterval = timeframe === '1H' ? '60' : timeframe === '4H' ? '240' : timeframe === '1D' ? 'D' : 'W';
 
   const iframeSrc = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol)}&interval=${tvInterval}&theme=dark&style=1&timezone=Etc%2FUTC&studies=%5B%5D&hideideas=1&hidesidetoolbar=1&symboledit=0&saveimage=0&locale=en&hidetoptoolbar=1`;

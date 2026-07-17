@@ -13,6 +13,7 @@ const FALLBACK_TOP10 = [
   { symbol: 'BNB', name: 'BNB', id: 'binancecoin' },
   { symbol: 'SOL', name: 'Solana', id: 'solana' },
   { symbol: 'XRP', name: 'Ripple', id: 'ripple' },
+  { symbol: 'HYPE', name: 'Hyperliquid', id: 'hyperliquid' },
   { symbol: 'ADA', name: 'Cardano', id: 'cardano' },
   { symbol: 'DOGE', name: 'Dogecoin', id: 'dogecoin' },
   { symbol: 'SHIB', name: 'Shiba Inu', id: 'shiba-inu' },
@@ -34,11 +35,17 @@ const getCoinsList = async () => {
           const sym = c.symbol.toUpperCase();
           return !STABLECOINS.includes(sym) && !sym.endsWith('USD');
         });
-        cachedCoins = filtered.slice(0, 10).map(c => ({
+        const mapped = filtered.slice(0, 10).map(c => ({
           symbol: c.symbol.toUpperCase(),
           name: c.name,
           id: c.id
         }));
+
+        // Always make sure Hyperliquid (HYPE) is present in the watchlist
+        if (!mapped.some(c => c.symbol === 'HYPE')) {
+          mapped.push({ symbol: 'HYPE', name: 'Hyperliquid', id: 'hyperliquid' });
+        }
+        cachedCoins = mapped;
       }
     }
   } catch (e) {

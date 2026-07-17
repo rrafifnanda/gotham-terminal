@@ -4,7 +4,6 @@
 const COINGECKO_BASE = import.meta.env.VITE_COINGECKO_API_URL || 'https://api.coingecko.com/api/v3';
 const ALTERNATIVE_BASE = import.meta.env.VITE_ALTERNATIVE_API_URL || 'https://api.alternative.me';
 const HYPERLIQUID_BASE = import.meta.env.VITE_HYPERLIQUID_API_URL || 'https://api.hyperliquid.xyz';
-const NEWS_API_URL = import.meta.env.VITE_NEWS_API_URL || 'https://api.rss2json.com/v1/api.json?rss_url=https://cointelegraph.com/rss';
 
 // Hardcoded fallback list of top 10 major coins by market cap
 const FALLBACK_TOP10 = [
@@ -90,13 +89,47 @@ const processRssNews = (rssItems) => {
     return {
       id: item.guid || idx,
       title: item.title,
-      source: item.author ? item.author.replace('Cointelegraph by ', '') : 'Cointelegraph',
+      source: item.sourceName || (item.author ? item.author.replace('Cointelegraph by ', '') : 'Crypto News'),
       time: new Date(item.pubDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       relatedCoins,
       sentiment,
       desc: cleanedDesc || item.title
     };
   });
+};
+
+// Aggregator helper to fetch and merge RSS feeds in parallel
+const fetchCombinedNews = async () => {
+  const NEWS_SOURCES = [
+    { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss' },
+    { name: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss/' },
+    { name: 'Decrypt', url: 'https://decrypt.co/feed' }
+  ];
+
+  const fetchPromises = NEWS_SOURCES.map(source => 
+    fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(source.url)}`)
+      .then(res => res.ok ? res.json() : null)
+      .then(json => {
+        if (json && Array.isArray(json.items)) {
+          return json.items.map(item => ({ ...item, sourceName: source.name }));
+        }
+        return [];
+      })
+      .catch(err => {
+        console.warn(`Failed to fetch news from ${source.name}:`, err);
+        return [];
+      })
+  );
+
+  try {
+    const results = await Promise.all(fetchPromises);
+    const combined = results.flat();
+    combined.sort((a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime());
+    return combined;
+  } catch (err) {
+    console.warn('Failed to aggregate RSS news:', err);
+    return [];
+  }
 };
 
 // Helper to fetch Hyperliquid prices & metadata for all supported coins
@@ -193,18 +226,15 @@ export const apiService = {
     // RSS News Feed
     let latestNews = [];
     try {
-      const newsRes = await fetch(NEWS_API_URL);
-      if (newsRes.ok) {
-        const newsJson = await newsRes.json();
-        if (newsJson.items && newsJson.items.length > 0) {
-          const processed = processRssNews(newsJson.items);
-          latestNews = processed.slice(0, 3).map(item => ({
-            id: item.id,
-            title: item.title,
-            source: item.source,
-            time: item.time
-          }));
-        }
+      const rawNews = await fetchCombinedNews();
+      if (rawNews.length > 0) {
+        const processed = processRssNews(rawNews);
+        latestNews = processed.slice(0, 3).map(item => ({
+          id: item.id,
+          title: item.title,
+          source: item.source,
+          time: item.time
+        }));
       }
     } catch (e) {
       console.warn('News RSS fetch failed:', e);
@@ -469,12 +499,9 @@ export const apiService = {
 
     let articles = [];
     try {
-      const newsRes = await fetch(NEWS_API_URL);
-      if (newsRes.ok) {
-        const newsJson = await newsRes.json();
-        if (newsJson.items && newsJson.items.length > 0) {
-          articles = processRssNews(newsJson.items);
-        }
+      const rawNews = await fetchCombinedNews();
+      if (rawNews.length > 0) {
+        articles = processRssNews(rawNews);
       }
     } catch (err) {
       console.warn('News page fetch failed:', err);

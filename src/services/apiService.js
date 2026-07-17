@@ -499,6 +499,64 @@ export const apiService = {
       console.warn('Onchain funding rate fetch failed:', err);
     }
 
+    let whaleAlerts = [];
+    try {
+      const whaleRes = await fetch('https://api.cryptocurrencyalerting.com/whale-alerts');
+      if (whaleRes.ok) {
+        const rawAlerts = await whaleRes.json();
+        if (Array.isArray(rawAlerts)) {
+          const formatUsd = (val) => {
+            const num = parseFloat(val);
+            if (isNaN(num)) return '$0';
+            if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
+            if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
+            return `$${num.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+          };
+
+          whaleAlerts = rawAlerts.slice(0, 15).map(item => {
+            const fromTarget = item.alert_targets?.find(t => t.address_type === 'from');
+            const toTarget = item.alert_targets?.find(t => t.address_type === 'to');
+            
+            let direction = 'wallet_transfer';
+            let exchange = '';
+            
+            const fromLabel = fromTarget?.label || '';
+            const toLabel = toTarget?.label || '';
+            
+            if (fromLabel && !toLabel) {
+              direction = 'exchange_out';
+              exchange = fromLabel.split(':')[0] || fromLabel;
+            } else if (toLabel && !fromLabel) {
+              direction = 'exchange_in';
+              exchange = toLabel.split(':')[0] || toLabel;
+            } else if (fromLabel && toLabel) {
+              direction = 'wallet_transfer';
+              exchange = toLabel.split(':')[0] || toLabel;
+            }
+
+            // Remove trailing .00 from currency amounts if present
+            let amountStr = item.second_value || '';
+            if (amountStr.endsWith('.00')) {
+              amountStr = amountStr.slice(0, -3);
+            }
+
+            return {
+              id: item.id || Math.random(),
+              time: new Date(item.alerted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              direction,
+              amount: `${amountStr} ${item.currency?.code || 'USDT'}`,
+              usdValue: formatUsd(item.value),
+              exchange,
+              hash: item.transaction_id ? `${item.transaction_id.substring(0, 6)}...${item.transaction_id.substring(item.transaction_id.length - 4)}` : '0xUnknown',
+              txUrl: item.transaction_url || '#'
+            };
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Whale alerts fetch failed:', e);
+    }
+
     let gasTracker = { low: 0, medium: 0, high: 0, unit: 'gwei' };
     try {
       const etherscanKey = import.meta.env.VITE_ETHERSCAN_API_KEY;
@@ -528,7 +586,7 @@ export const apiService = {
     }
 
     return {
-      whaleAlerts: [],
+      whaleAlerts,
       gasTracker,
       fundingRates
     };

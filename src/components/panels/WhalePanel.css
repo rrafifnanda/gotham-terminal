@@ -181,6 +181,17 @@
   padding: 2px 6px;
   border-radius: 3px;
   border: 1px solid rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease-in-out;
+}
+
+.hash-link {
+  text-decoration: none;
+}
+
+.hash-link:hover code {
+  color: var(--accent-yellow);
+  background-color: rgba(244, 196, 48, 0.04);
+  border-color: rgba(244, 196, 48, 0.2);
 }
 
 @media (max-width: 900px) {

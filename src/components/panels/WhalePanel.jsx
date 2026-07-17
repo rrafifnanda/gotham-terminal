@@ -58,8 +58,10 @@ export default function WhalePanel() {
                   Moved <span className="highlight-amount">{w.amount}</span> worth <span className="highlight-val">{w.usdValue}</span> {w.exchange ? `to ${w.exchange}` : ''}
                 </div>
 
-                <div className="alert-hash" title="Transaction Hash">
-                  <code>0x{Math.random().toString(16).substring(2, 6)}...{Math.random().toString(16).substring(2, 6)}</code>
+                <div className="alert-hash" title="Inspect Transaction">
+                  <a href={w.txUrl} target="_blank" rel="noopener noreferrer" className="hash-link">
+                    <code>{w.hash}</code>
+                  </a>
                 </div>
               </div>
             ))}

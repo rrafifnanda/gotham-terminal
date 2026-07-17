@@ -1,52 +1,24 @@
-import React, { useState, useEffect, useRef, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import './MarketPanel.css';
 import { apiService } from '../../services/apiService';
 
-// Advanced TradingView Chart Widget Component
+// Reusable iframe-based TradingView Chart Widget Component
 const TradingViewWidget = memo(({ symbol, timeframe }) => {
-  const container = useRef();
+  // Map custom ticker symbols to TradingView Binance feed
+  const tvSymbol = symbol === 'BAT' ? 'BINANCE:BATUSDT' : `BINANCE:${symbol}USDT`;
+  const tvInterval = timeframe === '1H' ? '60' : timeframe === '4H' ? '240' : timeframe === '1D' ? 'D' : 'W';
 
-  useEffect(() => {
-    if (!container.current) return;
-    container.current.innerHTML = '';
-
-    const script = document.createElement('script');
-    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
-    script.type = 'text/javascript';
-    script.async = true;
-
-    // Map custom ticker symbols to TradingView Binance feed
-    const tvSymbol = symbol === 'BAT' ? 'BINANCE:BATUSDT' : `BINANCE:${symbol}USDT`;
-    const tvInterval = timeframe === '1H' ? '60' : timeframe === '4H' ? '240' : timeframe === '1D' ? 'D' : 'W';
-
-    script.innerHTML = JSON.stringify({
-      "autosize": true,
-      "symbol": tvSymbol,
-      "interval": tvInterval,
-      "timezone": "Etc/UTC",
-      "theme": "dark",
-      "style": "1", // Candlesticks
-      "locale": "en",
-      "enable_publishing": false,
-      "hide_top_toolbar": true, // Hides TV search and timeframe tools to use our styled buttons
-      "hide_legend": false,
-      "save_image": false,
-      "container_id": "tradingview_advanced_chart",
-      "support_host": "https://www.tradingview.com"
-    });
-
-    const widgetDiv = document.createElement('div');
-    widgetDiv.id = 'tradingview_advanced_chart';
-    widgetDiv.style.height = '100%';
-    widgetDiv.style.width = '100%';
-
-    container.current.appendChild(widgetDiv);
-    container.current.appendChild(script);
-  }, [symbol, timeframe]);
+  const iframeSrc = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol)}&interval=${tvInterval}&theme=dark&style=1&timezone=Etc%2FUTC&studies=%5B%5D&hideideas=1&hidesidetoolbar=1&symboledit=0&saveimage=0&locale=en`;
 
   return (
-    <div className="tradingview-widget-container" ref={container} style={{ height: '400px', width: '100%' }}>
-    </div>
+    <iframe
+      title={`TradingView Chart for ${symbol}`}
+      src={iframeSrc}
+      width="100%"
+      height="100%"
+      style={{ border: 'none', display: 'block', background: '#131722' }}
+      allowFullScreen
+    />
   );
 });
 

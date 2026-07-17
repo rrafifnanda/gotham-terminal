@@ -503,15 +503,21 @@ export const apiService = {
     try {
       const etherscanKey = import.meta.env.VITE_ETHERSCAN_API_KEY;
       if (etherscanKey) {
-        const gasRes = await fetch(`https://api.etherscan.io/api?module=gastracker&action=gasoracle&apikey=${etherscanKey}`);
+        const gasRes = await fetch(`https://api.etherscan.io/v2/api?chainid=1&module=gastracker&action=gasoracle&apikey=${etherscanKey}`);
         if (gasRes.ok) {
           const gasJson = await gasRes.json();
-          if (gasJson.result) {
+          if (gasJson.result && typeof gasJson.result === 'object') {
             const r = gasJson.result;
+            const formatGas = (val) => {
+              const num = parseFloat(val);
+              if (isNaN(num)) return 0;
+              // Etherscan v2 gas is float: round to 3 decimals if small, else 1 decimal
+              return num < 1 ? parseFloat(num.toFixed(3)) : parseFloat(num.toFixed(1));
+            };
             gasTracker = {
-              low: parseInt(r.SafeGasPrice, 10),
-              medium: parseInt(r.ProposeGasPrice, 10),
-              high: parseInt(r.FastGasPrice, 10),
+              low: formatGas(r.SafeGasPrice),
+              medium: formatGas(r.ProposeGasPrice),
+              high: formatGas(r.FastGasPrice),
               unit: 'gwei'
             };
           }

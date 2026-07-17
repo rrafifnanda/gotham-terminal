@@ -183,30 +183,11 @@
 /* Candlestick panel canvas */
 .candle-chart-wrapper {
   position: relative;
-  flex-grow: 1;
-  min-height: 250px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.candlestick-svg {
+  height: 400px;
   width: 100%;
-  height: 100%;
-  max-height: 250px;
-}
-
-.chart-watermark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 1.8rem;
-  font-weight: 800;
-  letter-spacing: 4px;
-  opacity: 0.02;
-  pointer-events: none;
-  white-space: nowrap;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border-steel);
 }
 
 /* Responsive workspace layouts */

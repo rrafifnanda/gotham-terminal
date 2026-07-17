@@ -1,11 +1,58 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, memo } from 'react';
 import './MarketPanel.css';
 import { apiService } from '../../services/apiService';
+
+// Advanced TradingView Chart Widget Component
+const TradingViewWidget = memo(({ symbol, timeframe }) => {
+  const container = useRef();
+
+  useEffect(() => {
+    if (!container.current) return;
+    container.current.innerHTML = '';
+
+    const script = document.createElement('script');
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    script.type = 'text/javascript';
+    script.async = true;
+
+    // Map custom ticker symbols to TradingView Binance feed
+    const tvSymbol = symbol === 'BAT' ? 'BINANCE:BATUSDT' : `BINANCE:${symbol}USDT`;
+    const tvInterval = timeframe === '1H' ? '60' : timeframe === '4H' ? '240' : timeframe === '1D' ? 'D' : 'W';
+
+    script.innerHTML = JSON.stringify({
+      "autosize": true,
+      "symbol": tvSymbol,
+      "interval": tvInterval,
+      "timezone": "Etc/UTC",
+      "theme": "dark",
+      "style": "1", // Candlesticks
+      "locale": "en",
+      "enable_publishing": false,
+      "hide_top_toolbar": true, // Hides TV search and timeframe tools to use our styled buttons
+      "hide_legend": false,
+      "save_image": false,
+      "container_id": "tradingview_advanced_chart",
+      "support_host": "https://www.tradingview.com"
+    });
+
+    const widgetDiv = document.createElement('div');
+    widgetDiv.id = 'tradingview_advanced_chart';
+    widgetDiv.style.height = '100%';
+    widgetDiv.style.width = '100%';
+
+    container.current.appendChild(widgetDiv);
+    container.current.appendChild(script);
+  }, [symbol, timeframe]);
+
+  return (
+    <div className="tradingview-widget-container" ref={container} style={{ height: '400px', width: '100%' }}>
+    </div>
+  );
+});
 
 export default function MarketPanel() {
   const [watchlist, setWatchlist] = useState(null);
   const [globalStats, setGlobalStats] = useState(null);
-  const [candles, setCandles] = useState(null);
   const [selectedCoin, setSelectedCoin] = useState(null);
   const [timeframe, setTimeframe] = useState('1D');
 
@@ -32,26 +79,11 @@ export default function MarketPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCoin?.symbol]);
 
-  // Load candles when symbol or timeframe changes
-  useEffect(() => {
-    if (!selectedCoin) return;
-    let active = true;
-    const fetchCandles = async () => {
-      const data = await apiService.getCandles(selectedCoin.symbol, timeframe);
-      if (active) {
-        setCandles(data);
-      }
-    };
-    fetchCandles();
-    return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCoin?.symbol, timeframe]);
-
   const handleSelectCoin = (coin) => {
     setSelectedCoin(coin);
   };
 
-  if (!watchlist || !globalStats || !candles || !selectedCoin) {
+  if (!watchlist || !globalStats || !selectedCoin) {
     return (
       <div className="panel-loading font-mono">
         <div className="panel-loading-spinner"></div>
@@ -64,21 +96,22 @@ export default function MarketPanel() {
     <div className="market-panel">
       {/* Global Market Stats Row */}
       <div className="market-global-banner font-mono">
-        <div className="stat-item">GLOBAL CAP: <span>{globalStats.totalMarketCap}</span></div>
-        <div className="stat-item">24H VOLUME: <span>{globalStats.volume24h}</span></div>
-        <div className="stat-item">BTC DOMINANCE: <span>{globalStats.btcDominance}</span></div>
-        <div className="stat-item">ETH DOMINANCE: <span>{globalStats.ethDominance}</span></div>
+        <div>GLOBAL CAP: <span>{globalStats.totalMarketCap}</span></div>
+        <div>24H VOLUME: <span>{globalStats.volume24h}</span></div>
+        <div>BTC DOMINANCE: <span>{globalStats.btcDominance}</span></div>
+        <div>ETH DOMINANCE: <span>{globalStats.ethDominance}</span></div>
       </div>
 
       <div className="market-workspace">
-        
-        {/* Left Side: Watchlist Column */}
+        {/* Left Side: Watchlist Table */}
         <div className="watchlist-col">
-          <h3 className="panel-title font-heading">Watchlist</h3>
+          <div className="panel-header-row">
+            <h3 className="panel-title font-heading">Market Watchlist</h3>
+          </div>
           <div className="watchlist-table-wrapper">
             <table className="watchlist-table">
               <thead>
-                <tr className="font-heading">
+                <tr>
                   <th>Asset</th>
                   <th>Price</th>
                   <th>Chg %</th>
@@ -108,7 +141,7 @@ export default function MarketPanel() {
           </div>
         </div>
 
-        {/* Right Side: Interactive Candlestick Chart */}
+        {/* Right Side: TradingView Candlestick Chart */}
         <div className="chart-col">
           <div className="chart-header">
             <div className="coin-details">
@@ -134,65 +167,9 @@ export default function MarketPanel() {
             </div>
           </div>
 
-          {/* SVG Candlestick Graphic */}
-          <div className="candle-chart-wrapper">
-            <svg viewBox="0 0 500 220" className="candlestick-svg">
-              {/* Grid Lines */}
-              <line x1="0" y1="50" x2="500" y2="50" stroke="#1d1d22" strokeDasharray="2" />
-              <line x1="0" y1="100" x2="500" y2="100" stroke="#1d1d22" strokeDasharray="2" />
-              <line x1="0" y1="150" x2="500" y2="150" stroke="#1d1d22" strokeDasharray="2" />
-              <line x1="0" y1="200" x2="500" y2="200" stroke="#1d1d22" strokeDasharray="2" />
-
-              {/* Candles - dynamic rendering based on active coin direction */}
-              {candles.map((candle, idx) => {
-                const xPos = 40 + idx * 60;
-                
-                const openVal = candle.open;
-                const closeVal = candle.close;
-                const highVal = candle.high;
-                const lowVal = candle.low;
-
-                // Find min/max values of all visible candles to auto scale height precisely
-                const allVals = candles.flatMap(c => [c.open, c.close, c.high, c.low]);
-                const minVal = Math.min(...allVals);
-                const maxVal = Math.max(...allVals);
-                const range = maxVal - minVal || 1;
-
-                // Scale formulas to fit in 220px height with 20px padding top/bottom
-                const scale = (val) => 200 - ((val - minVal) / range) * 160;
-                
-                const yOpen = scale(openVal);
-                const yClose = scale(closeVal);
-                const yHigh = scale(highVal);
-                const yLow = scale(lowVal);
-
-                const isGreen = closeVal >= openVal;
-                const candleColor = isGreen ? 'var(--color-success-green)' : 'var(--color-danger-red)';
-                
-                const rectY = Math.min(yOpen, yClose);
-                const rectHeight = Math.max(Math.abs(yOpen - yClose), 4); // minimum 4px height
-
-                return (
-                  <g key={idx}>
-                    {/* Wick */}
-                    <line x1={xPos + 10} y1={yHigh} x2={xPos + 10} y2={yLow} stroke={candleColor} strokeWidth="1.5" />
-                    {/* Body */}
-                    <rect 
-                      x={xPos} 
-                      y={rectY} 
-                      width="20" 
-                      height={rectHeight} 
-                      fill={isGreen ? 'transparent' : candleColor} 
-                      stroke={candleColor} 
-                      strokeWidth="1.5" 
-                      rx="1"
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-            
-            <div className="chart-watermark font-heading">GOTHAM PRO ANALYTICS</div>
+          {/* TradingView Widget Wrapper */}
+          <div className="candle-chart-wrapper" style={{ height: '400px' }}>
+            <TradingViewWidget symbol={selectedCoin.symbol} timeframe={timeframe} />
           </div>
         </div>
 

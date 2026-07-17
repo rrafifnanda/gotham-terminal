@@ -516,8 +516,15 @@ export const apiService = {
 
     let whaleAlerts = [];
     try {
-      const whaleRes = await fetch('https://api.cryptocurrencyalerting.com/whale-alerts');
-      if (whaleRes.ok) {
+      let whaleRes = null;
+      try {
+        whaleRes = await fetch('https://api.cryptocurrencyalerting.com/whale-alerts');
+      } catch (corsErr) {
+        console.warn('Direct whale alerts fetch failed (CORS), trying local dev proxy:', corsErr);
+        whaleRes = await fetch('/api-whale/whale-alerts');
+      }
+
+      if (whaleRes && whaleRes.ok) {
         const rawAlerts = await whaleRes.json();
         if (Array.isArray(rawAlerts)) {
           const formatUsd = (val) => {

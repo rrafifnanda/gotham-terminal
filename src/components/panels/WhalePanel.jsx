@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import './WhalePanel.css';
 import { apiService } from '../../services/apiService';
-import { mockOnchain } from '../../mock/mockOnchain';
 
 export default function WhalePanel() {
-  const [data, setData] = useState(mockOnchain);
+  const [data, setData] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -21,6 +20,15 @@ export default function WhalePanel() {
       clearInterval(interval);
     };
   }, []);
+
+  if (!data) {
+    return (
+      <div className="panel-loading font-mono">
+        <div className="panel-loading-spinner"></div>
+        <span>ESTABLISHING HYPERLIQUID & ETHERSCAN LINKS...</span>
+      </div>
+    );
+  }
 
   const { whaleAlerts, gasTracker, fundingRates } = data;
 

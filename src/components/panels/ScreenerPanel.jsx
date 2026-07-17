@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import './ScreenerPanel.css';
 import { apiService } from '../../services/apiService';
-import { mockScreener } from '../../mock/mockScreener';
 
 export default function ScreenerPanel() {
-  const [coins, setCoins] = useState(mockScreener.coins);
+  const [coins, setCoins] = useState(null);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [sortField, setSortField] = useState('change24h');
@@ -25,6 +24,15 @@ export default function ScreenerPanel() {
       clearInterval(interval);
     };
   }, []);
+
+  if (!coins) {
+    return (
+      <div className="panel-loading font-mono">
+        <div className="panel-loading-spinner"></div>
+        <span>DOWNLOADING COINGECKO MARKETS DATABASE...</span>
+      </div>
+    );
+  }
 
   // Categories list
   const categories = ['ALL', 'Layer 1', 'DeFi', 'Stablecoin'];

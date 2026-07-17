@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import './OverviewPanel.css';
 import { apiService } from '../../services/apiService';
-import { mockOverview } from '../../mock/mockOverview';
-import { mockMarket } from '../../mock/mockMarket';
 
 export default function OverviewPanel({ onNavigateTab }) {
-  const [data, setData] = useState(mockOverview);
-  const [globalStats, setGlobalStats] = useState(mockMarket.globalStats);
+  const [data, setData] = useState(null);
+  const [globalStats, setGlobalStats] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -30,6 +28,15 @@ export default function OverviewPanel({ onNavigateTab }) {
   const handleMarketNavigate = () => onNavigateTab('market');
   const handleNewsNavigate = () => onNavigateTab('news');
   const handleWhaleNavigate = () => onNavigateTab('whale');
+
+  if (!data || !globalStats) {
+    return (
+      <div className="panel-loading font-mono">
+        <div className="panel-loading-spinner"></div>
+        <span>INITIALIZING SECURE GOTHAM FEED...</span>
+      </div>
+    );
+  }
 
   const { tickers, miniCharts, latestNews, fearGreedIndex, portfolioSummary, whaleAlerts } = data;
 

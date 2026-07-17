@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import './NewsPanel.css';
 import { apiService } from '../../services/apiService';
-import { mockNews } from '../../mock/mockNews';
 
 export default function NewsPanel() {
-  const [articles, setArticles] = useState(mockNews.articles);
-  const [fearGreedIndex, setFearGreedIndex] = useState(mockNews.fearGreedIndex);
+  const [articles, setArticles] = useState(null);
+  const [fearGreedIndex, setFearGreedIndex] = useState(null);
   const [selectedCoinFilter, setSelectedCoinFilter] = useState('ALL');
   const [selectedSentimentFilter, setSelectedSentimentFilter] = useState('ALL');
 
@@ -25,6 +24,15 @@ export default function NewsPanel() {
       clearInterval(interval);
     };
   }, []);
+
+  if (!articles || !fearGreedIndex) {
+    return (
+      <div className="panel-loading font-mono">
+        <div className="panel-loading-spinner"></div>
+        <span>COMPILING STEALTH NEWS & SENTIMENT...</span>
+      </div>
+    );
+  }
 
   // Filter logic
   const filteredArticles = articles.filter((article) => {

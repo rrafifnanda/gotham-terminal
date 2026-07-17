@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import './MarketPanel.css';
 import { apiService } from '../../services/apiService';
-import { mockMarket } from '../../mock/mockMarket';
 
 export default function MarketPanel() {
-  const [watchlist, setWatchlist] = useState(mockMarket.watchlist);
-  const [globalStats, setGlobalStats] = useState(mockMarket.globalStats);
-  const [candles, setCandles] = useState(mockMarket.chartData.candles);
-  const [selectedCoin, setSelectedCoin] = useState(mockMarket.watchlist[0]);
+  const [watchlist, setWatchlist] = useState(null);
+  const [globalStats, setGlobalStats] = useState(null);
+  const [candles, setCandles] = useState(null);
+  const [selectedCoin, setSelectedCoin] = useState(null);
   const [timeframe, setTimeframe] = useState('1D');
 
   // Load watchlist & global stats
@@ -19,8 +18,9 @@ export default function MarketPanel() {
         setWatchlist(res.watchlist);
         setGlobalStats(res.globalStats);
         // Keep selectedCoin details updated
-        const match = res.watchlist.find(c => c.symbol === selectedCoin.symbol);
-        if (match) setSelectedCoin(match);
+        const currentSymbol = selectedCoin ? selectedCoin.symbol : res.watchlist[0].symbol;
+        const match = res.watchlist.find(c => c.symbol === currentSymbol);
+        setSelectedCoin(match || res.watchlist[0]);
       }
     };
     fetchStats();
@@ -29,10 +29,12 @@ export default function MarketPanel() {
       active = false;
       clearInterval(interval);
     };
-  }, [selectedCoin.symbol]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCoin?.symbol]);
 
   // Load candles when symbol or timeframe changes
   useEffect(() => {
+    if (!selectedCoin) return;
     let active = true;
     const fetchCandles = async () => {
       const data = await apiService.getCandles(selectedCoin.symbol);
@@ -41,11 +43,22 @@ export default function MarketPanel() {
       }
     };
     fetchCandles();
-  }, [selectedCoin.symbol, timeframe]);
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCoin?.symbol, timeframe]);
 
   const handleSelectCoin = (coin) => {
     setSelectedCoin(coin);
   };
+
+  if (!watchlist || !globalStats || !candles || !selectedCoin) {
+    return (
+      <div className="panel-loading font-mono">
+        <div className="panel-loading-spinner"></div>
+        <span>RETRIEVING ORDER BOOK & CANDLESTICKS...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="market-panel">

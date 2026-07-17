@@ -5,39 +5,81 @@ import { mockNews } from '../mock/mockNews';
 import { mockOnchain } from '../mock/mockOnchain';
 import { mockScreener } from '../mock/mockScreener';
 
-// API Base URLs loaded from environment variables (CORS-friendly public APIs)
-const CCDATA_BASE = import.meta.env.VITE_CCDATA_API_URL || 'https://min-api.cryptocompare.com';
+// API Base URLs loaded from environment variables
+const COINGECKO_BASE = import.meta.env.VITE_COINGECKO_API_URL || 'https://api.coingecko.com/api/v3';
 const ALTERNATIVE_BASE = import.meta.env.VITE_ALTERNATIVE_API_URL || 'https://api.alternative.me';
 const HYPERLIQUID_BASE = import.meta.env.VITE_HYPERLIQUID_API_URL || 'https://api.hyperliquid.xyz';
-const COINCAP_BASE = import.meta.env.VITE_COINCAP_API_URL || 'https://api.coincap.io';
+const NEWS_API_URL = import.meta.env.VITE_NEWS_API_URL || 'https://api.rss2json.com/v1/api.json?rss_url=https://cointelegraph.com/rss';
+
+// Mapping coin symbols to CoinGecko API IDs
+const COIN_MAP = {
+  'BTC': 'bitcoin',
+  'ETH': 'ethereum',
+  'SOL': 'solana',
+  'LINK': 'chainlink',
+  'AVAX': 'avalanche-2',
+  'NEAR': 'near',
+  'BAT': 'basic-attention-token'
+};
+
+// Helper to determine sentiment and related coins from title/desc
+const processRssNews = (rssItems) => {
+  if (!Array.isArray(rssItems)) return [];
+  return rssItems.map((item, idx) => {
+    const titleLower = item.title.toLowerCase();
+    const descLower = (item.description || '').toLowerCase();
+    
+    // Find related coins
+    const relatedCoins = [];
+    if (titleLower.includes('bitcoin') || titleLower.includes('btc')) relatedCoins.push('BTC');
+    if (titleLower.includes('ethereum') || titleLower.includes('eth')) relatedCoins.push('ETH');
+    if (titleLower.includes('solana') || titleLower.includes('sol')) relatedCoins.push('SOL');
+    if (titleLower.includes('chainlink') || titleLower.includes('link')) relatedCoins.push('LINK');
+    
+    if (relatedCoins.length === 0) {
+      relatedCoins.push('BTC'); // default tag
+    }
+
+    // Determine sentiment
+    let sentiment = 'neutral';
+    const positiveKeywords = ['bullish', 'approve', 'rise', 'rises', 'up', 'gain', 'gains', 'high', 'surge', 'surges', 'green'];
+    const negativeKeywords = ['bearish', 'investigate', 'drop', 'drops', 'down', 'loss', 'losses', 'low', 'fall', 'falls', 'red', 'hack', 'manipulation', 'lawsuit'];
+
+    const hasPositive = positiveKeywords.some(kw => titleLower.includes(kw) || descLower.includes(kw));
+    const hasNegative = negativeKeywords.some(kw => titleLower.includes(kw) || descLower.includes(kw));
+
+    if (hasPositive && !hasNegative) sentiment = 'positive';
+    else if (hasNegative && !hasPositive) sentiment = 'negative';
+
+    // Clean up description HTML
+    let cleanedDesc = item.description || '';
+    cleanedDesc = cleanedDesc.replace(/<[^>]*>/g, '').trim(); // strip HTML tags
+    if (cleanedDesc.length > 180) {
+      cleanedDesc = cleanedDesc.substring(0, 180) + '...';
+    }
+
+    return {
+      id: item.guid || idx,
+      title: item.title,
+      source: item.author ? item.author.replace('Cointelegraph by ', '') : 'Cointelegraph',
+      time: new Date(item.pubDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      relatedCoins,
+      sentiment,
+      desc: cleanedDesc || item.title
+    };
+  });
+};
 
 export const apiService = {
-  // 1. Get Overview Data (tickers, sparklines, news, feargreed)
+  // 1. Get Overview Data (combined tickers, charts, news, feargreed)
   async getOverviewData() {
     try {
-      // CCData Multi-price endpoint
-      const priceRes = await fetch(
-        `${CCDATA_BASE}/data/pricemultifull?fsyms=BTC,ETH,SOL,LINK,AVAX,NEAR,BAT&tsyms=USD`
+      // CoinGecko Markets for pricing and sparklines
+      const cgRes = await fetch(
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc&sparkline=true`
       );
-      if (!priceRes.ok) throw new Error('CryptoCompare price fetch failed');
-      const priceData = await priceRes.json();
-
-      // Fetch sparkline points for BTC and ETH
-      const sparklines = {};
-      const symbols = ['BTC', 'ETH'];
-      for (const sym of symbols) {
-        try {
-          const histRes = await fetch(`${CCDATA_BASE}/data/v2/histohour?fsym=${sym}&tsym=USD&limit=8`);
-          if (histRes.ok) {
-            const histData = await histRes.json();
-            if (histData.Data && histData.Data.Data) {
-              sparklines[sym] = histData.Data.Data.map(item => item.close);
-            }
-          }
-        } catch (e) {
-          console.warn(`Failed to fetch sparkline for ${sym}:`, e);
-        }
-      }
+      if (!cgRes.ok) throw new Error('CoinGecko fetch failed');
+      const cgData = await cgRes.json();
 
       // Alternative.me for Fear & Greed Index
       const fngRes = await fetch(`${ALTERNATIVE_BASE}/fng/`);
@@ -53,37 +95,46 @@ export const apiService = {
         }
       }
 
-      // CCData (CryptoCompare) News
-      const newsRes = await fetch(`${CCDATA_BASE}/data/v2/news/?lang=EN`);
+      // RSS News Feed
+      const newsRes = await fetch(NEWS_API_URL);
       let latestNews = mockOverview.latestNews;
       if (newsRes.ok) {
         const newsJson = await newsRes.json();
-        if (newsJson.Data && newsJson.Data.length > 0) {
-          latestNews = newsJson.Data.slice(0, 3).map((item) => ({
+        if (newsJson.items && newsJson.items.length > 0) {
+          const processed = processRssNews(newsJson.items);
+          latestNews = processed.slice(0, 3).map(item => ({
             id: item.id,
             title: item.title,
-            source: item.source_info?.name || 'CCData',
-            time: new Date(item.published_on * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            source: item.source,
+            time: item.time
           }));
         }
       }
 
       // Map API response to mockOverview format
       const tickers = mockOverview.tickers.map(item => {
-        const match = priceData.RAW && priceData.RAW[item.symbol] && priceData.RAW[item.symbol].USD;
+        const match = cgData.find(c => c.id === COIN_MAP[item.symbol]);
         if (match) {
           return {
             ...item,
-            price: match.PRICE,
-            change24h: match.CHANGEPCT24HOUR || 0
+            price: match.current_price,
+            change24h: match.price_change_percentage_24h_in_currency || match.price_change_percentage_24h || 0
           };
         }
         return item;
       });
 
       const miniCharts = mockOverview.miniCharts.map(chart => {
-        if (sparklines[chart.symbol]) {
-          return { ...chart, points: sparklines[chart.symbol] };
+        const match = cgData.find(c => c.id === COIN_MAP[chart.symbol]);
+        if (match && match.sparkline_in_7d && match.sparkline_in_7d.price) {
+          const prices = match.sparkline_in_7d.price;
+          const step = Math.max(1, Math.floor(prices.length / 8));
+          const points = [];
+          for (let i = 0; i < prices.length; i += step) {
+            points.push(prices[i]);
+            if (points.length >= 8) break;
+          }
+          return { ...chart, points };
         }
         return chart;
       });
@@ -105,46 +156,43 @@ export const apiService = {
   // 2. Get Watchlist and global market stats
   async getMarketStats() {
     try {
-      // CCData Multi-price endpoint
-      const priceRes = await fetch(
-        `${CCDATA_BASE}/data/pricemultifull?fsyms=BTC,ETH,SOL,LINK,AVAX,NEAR,BAT&tsyms=USD`
+      const cgRes = await fetch(
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc`
       );
-      if (!priceRes.ok) throw new Error('CryptoCompare watchlist fetch failed');
-      const priceData = await priceRes.json();
+      if (!cgRes.ok) throw new Error('CoinGecko watchlist fetch failed');
+      const cgData = await cgRes.json();
 
       const watchlist = mockMarket.watchlist.map(item => {
-        const match = priceData.RAW && priceData.RAW[item.symbol] && priceData.RAW[item.symbol].USD;
+        const match = cgData.find(c => c.id === COIN_MAP[item.symbol]);
         if (match) {
           return {
             ...item,
-            price: match.PRICE,
-            change24h: match.CHANGEPCT24HOUR || 0,
-            volume24h: match.VOLUME24HOURTO >= 1e9 
-              ? `${(match.VOLUME24HOURTO / 1e9).toFixed(1)}B` 
-              : `${(match.VOLUME24HOURTO / 1e6).toFixed(1)}M`
+            price: match.current_price,
+            change24h: match.price_change_percentage_24h || 0,
+            volume24h: match.total_volume >= 1e9 
+              ? `${(match.total_volume / 1e9).toFixed(1)}B` 
+              : `${(match.total_volume / 1e6).toFixed(1)}M`
           };
         }
         return item;
       });
 
-      // Fetch global dominance/stats from CoinCap (CORS-friendly)
-      const globalRes = await fetch(`${COINCAP_BASE}/v2/global-markets`);
+      // Fetch global dominance/stats
+      const globalRes = await fetch(`${COINGECKO_BASE}/global`);
       let globalStats = mockMarket.globalStats;
       if (globalRes.ok) {
         const gJson = await globalRes.json();
         if (gJson.data) {
           const d = gJson.data;
-          const cap = parseFloat(d.totalMarketCap);
-          const vol = parseFloat(d.totalVolume24h);
           globalStats = {
-            totalMarketCap: cap >= 1e12 
-              ? `${(cap / 1e12).toFixed(2)}T` 
-              : `${(cap / 1e9).toFixed(1)}B`,
-            btcDominance: `${parseFloat(d.btcDominance).toFixed(1)}%`,
-            ethDominance: `${parseFloat(d.ethDominance).toFixed(1)}%`,
-            volume24h: vol >= 1e9 
-              ? `${(vol / 1e9).toFixed(1)}B` 
-              : `${(vol / 1e6).toFixed(1)}M`
+            totalMarketCap: d.total_market_cap?.usd >= 1e12 
+              ? `${(d.total_market_cap.usd / 1e12).toFixed(2)}T` 
+              : `${(d.total_market_cap.usd / 1e9).toFixed(1)}B`,
+            btcDominance: `${(d.market_cap_percentage?.btc || 51.4).toFixed(1)}%`,
+            ethDominance: `${(d.market_cap_percentage?.eth || 17.1).toFixed(1)}%`,
+            volume24h: d.total_volume?.usd >= 1e9 
+              ? `${(d.total_volume.usd / 1e9).toFixed(1)}B` 
+              : `${(d.total_volume.usd / 1e6).toFixed(1)}M`
           };
         }
       }
@@ -159,23 +207,23 @@ export const apiService = {
   // 3. Get Candlesticks data for selected coin
   async getCandles(symbol) {
     try {
-      const histRes = await fetch(
-        `${CCDATA_BASE}/data/v2/histohour?fsym=${symbol}&tsym=USD&limit=7`
+      const id = COIN_MAP[symbol] || 'bitcoin';
+      const ohlcRes = await fetch(
+        `${COINGECKO_BASE}/coins/${id}/ohlc?vs_currency=usd&days=1`
       );
-      if (!histRes.ok) throw new Error('CryptoCompare histohour fetch failed');
-      const histData = await histRes.json();
+      if (!ohlcRes.ok) throw new Error('CoinGecko OHLC fetch failed');
+      const ohlcData = await ohlcRes.json();
 
-      if (histData.Data && histData.Data.Data) {
-        const candles = histData.Data.Data.map((item) => ({
-          time: new Date(item.time * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          open: item.open,
-          high: item.high,
-          low: item.low,
-          close: item.close
-        }));
-        return candles;
-      }
-      throw new Error('Invalid historical candles data format');
+      const subset = ohlcData.slice(-7);
+      const candles = subset.map((item) => ({
+        time: new Date(item[0]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        open: item[1],
+        high: item[2],
+        low: item[3],
+        close: item[4]
+      }));
+
+      return candles;
     } catch (err) {
       console.warn('Candlestick API failed, falling back to mock:', err);
       return mockMarket.chartData.candles;
@@ -201,29 +249,13 @@ export const apiService = {
         }
       }
 
-      // CCData News Feed
-      const newsRes = await fetch(`${CCDATA_BASE}/data/v2/news/?lang=EN`);
+      // RSS News Feed
+      const newsRes = await fetch(NEWS_API_URL);
       let articles = mockNews.articles;
       if (newsRes.ok) {
         const newsJson = await newsRes.json();
-        if (newsJson.Data && newsJson.Data.length > 0) {
-          articles = newsJson.Data.slice(0, 10).map((item, idx) => {
-            let sentiment = 'neutral';
-            if (item.body.toLowerCase().includes('bullish') || item.title.toLowerCase().includes('approve') || item.title.toLowerCase().includes('rise')) {
-              sentiment = 'positive';
-            } else if (item.body.toLowerCase().includes('bearish') || item.title.toLowerCase().includes('investigate') || item.title.toLowerCase().includes('drop')) {
-              sentiment = 'negative';
-            }
-            return {
-              id: item.id || idx,
-              title: item.title,
-              source: item.source_info?.name || 'CCData',
-              time: new Date(item.published_on * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              relatedCoins: item.tags ? item.tags.split('|').slice(0, 2) : [],
-              sentiment,
-              desc: item.body.length > 180 ? item.body.substring(0, 180) + '...' : item.body
-            };
-          });
+        if (newsJson.items && newsJson.items.length > 0) {
+          articles = processRssNews(newsJson.items);
         }
       }
 
@@ -308,33 +340,27 @@ export const apiService = {
   // 6. Get Screener Table Coins
   async getScreenerData() {
     try {
-      // CCData price list for screener coins (up to 15 coins)
-      const symbols = ['BTC', 'ETH', 'USDT', 'USDC', 'SOL', 'LINK', 'AVAX', 'NEAR', 'BAT', 'UNI', 'AAVE', 'OP', 'ARB'];
-      const priceRes = await fetch(
-        `${CCDATA_BASE}/data/pricemultifull?fsyms=${symbols.join(',')}&tsyms=USD`
+      const cgRes = await fetch(
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1`
       );
-      if (!priceRes.ok) throw new Error('CryptoCompare screener fetch failed');
-      const priceData = await priceRes.json();
+      if (!cgRes.ok) throw new Error('CoinGecko markets fetch failed');
+      const cgData = await cgRes.json();
 
-      const coins = symbols.map(sym => {
-        const match = priceData.RAW && priceData.RAW[sym] && priceData.RAW[sym].USD;
+      const coins = cgData.map(c => {
         let category = 'Layer 1';
-        if (['USDT', 'USDC'].includes(sym)) category = 'Stablecoin';
-        else if (['UNI', 'AAVE', 'LINK'].includes(sym)) category = 'DeFi';
-
-        const capVal = match ? match.MKTCAP : 0;
-        const volVal = match ? match.VOLUME24HOURTO : 0;
+        if (['usdt', 'usdc'].includes(c.symbol.toLowerCase())) category = 'Stablecoin';
+        else if (['uni', 'aave', 'link', 'maker'].includes(c.symbol.toLowerCase())) category = 'DeFi';
 
         return {
-          symbol: sym,
-          name: sym === 'BTC' ? 'Bitcoin' : sym === 'ETH' ? 'Ethereum' : sym === 'USDT' ? 'Tether' : sym === 'USDC' ? 'USD Coin' : sym === 'SOL' ? 'Solana' : sym === 'LINK' ? 'Chainlink' : sym === 'AVAX' ? 'Avalanche' : sym === 'NEAR' ? 'Near Protocol' : sym === 'BAT' ? 'Basic Att. Token' : sym === 'UNI' ? 'Uniswap' : sym === 'AAVE' ? 'Aave' : sym === 'OP' ? 'Optimism' : 'Arbitrum',
-          marketCap: capVal >= 1e9 
-            ? `${(capVal / 1e9).toFixed(1)}B` 
-            : `${(capVal / 1e6).toFixed(1)}M`,
-          volume24h: volVal >= 1e9 
-            ? `${(volVal / 1e9).toFixed(1)}B` 
-            : `${(volVal / 1e6).toFixed(1)}M`,
-          change24h: match ? match.CHANGEPCT24HOUR : 0,
+          symbol: c.symbol.toUpperCase(),
+          name: c.name,
+          marketCap: c.market_cap >= 1e12 
+            ? `${(c.market_cap / 1e12).toFixed(2)}T` 
+            : `${(c.market_cap / 1e9).toFixed(1)}B`,
+          volume24h: c.total_volume >= 1e9 
+            ? `${(c.total_volume / 1e9).toFixed(1)}B` 
+            : `${(c.total_volume / 1e6).toFixed(1)}M`,
+          change24h: c.price_change_percentage_24h || 0,
           category
         };
       });

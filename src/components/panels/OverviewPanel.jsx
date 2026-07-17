@@ -1,30 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import './OverviewPanel.css';
-import { apiService } from '../../services/apiService';
 
-export default function OverviewPanel({ onNavigateTab }) {
-  const [data, setData] = useState(null);
-  const [globalStats, setGlobalStats] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    const fetchData = async () => {
-      const overviewRes = await apiService.getOverviewData();
-      const statsRes = await apiService.getMarketStats();
-      if (active) {
-        setData(overviewRes);
-        setGlobalStats(statsRes.globalStats);
-      }
-    };
-    fetchData();
-    // Poll every 15 seconds as per Spec 7
-    const interval = setInterval(fetchData, 15000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
-  }, []);
-
+export default function OverviewPanel({ onNavigateTab, data, globalStats }) {
   const handleMarketNavigate = () => onNavigateTab('market');
   const handleNewsNavigate = () => onNavigateTab('news');
   const handleWhaleNavigate = () => onNavigateTab('whale');

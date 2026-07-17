@@ -96,3 +96,17 @@
 @keyframes panelSpin {
   to { transform: rotate(360deg); }
 }
+
+.fullscreen-sync {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  width: 100vw;
+  background-color: var(--bg-bat-black);
+  color: var(--accent-yellow);
+  gap: 20px;
+  letter-spacing: 2px;
+  font-size: 0.9rem;
+}

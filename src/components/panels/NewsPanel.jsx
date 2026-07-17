@@ -78,15 +78,6 @@ export default function NewsPanel() {
                   <span className="time-dot">•</span>
                   <span className="time-label">{article.time}</span>
                 </div>
-                
-                <div className="meta-right font-mono">
-                  {article.relatedCoins.map(coin => (
-                    <span className="coin-tag" key={coin}>{coin}</span>
-                  ))}
-                  <span className={`sentiment-badge ${article.sentiment}`}>
-                    {article.sentiment}
-                  </span>
-                </div>
               </div>
 
               <h3 className="article-title">{article.title}</h3>

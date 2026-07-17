@@ -35,7 +35,7 @@ export default function ScreenerPanel() {
   }
 
   // Categories list
-  const categories = ['ALL', 'Layer 1', 'DeFi', 'Stablecoin'];
+  const categories = ['ALL', 'Layer 1', 'DeFi'];
 
   const handleSort = (field) => {
     if (sortField === field) {

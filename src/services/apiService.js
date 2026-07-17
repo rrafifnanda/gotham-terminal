@@ -646,7 +646,7 @@ export const apiService = {
     let cgData = null;
     try {
       const cgRes = await fetch(
-        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1`
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=35&page=1`
       );
       if (cgRes.ok) {
         cgData = await cgRes.json();
@@ -656,13 +656,18 @@ export const apiService = {
     }
 
     const hlPrices = await fetchHyperliquidPrices();
+    const STABLECOINS = ['USDT', 'USDC', 'DAI', 'FDUSD', 'USDE', 'USDS', 'PYUSD', 'TUSD', 'USDD', 'BUSD', 'UST', 'MIM'];
 
     let coins = [];
     if (cgData && Array.isArray(cgData)) {
-      coins = cgData.map(c => {
+      const filtered = cgData.filter(c => {
+        const sym = c.symbol.toUpperCase();
+        return !STABLECOINS.includes(sym) && !sym.endsWith('USD');
+      });
+
+      coins = filtered.map(c => {
         let category = 'Layer 1';
-        if (['usdt', 'usdc'].includes(c.symbol.toLowerCase())) category = 'Stablecoin';
-        else if (['uni', 'aave', 'link', 'maker'].includes(c.symbol.toLowerCase())) category = 'DeFi';
+        if (['uni', 'aave', 'link', 'maker'].includes(c.symbol.toLowerCase())) category = 'DeFi';
 
         return {
           symbol: c.symbol.toUpperCase(),
@@ -678,19 +683,21 @@ export const apiService = {
         };
       });
     } else {
-      coins = Object.keys(hlPrices).map((symbol) => {
-        const item = hlPrices[symbol];
-        let category = 'Layer 1';
-        if (symbol === 'LINK') category = 'DeFi';
-        return {
-          symbol,
-          name: COIN_NAMES[symbol] || symbol,
-          marketCap: symbol === 'BTC' ? '1.24T' : symbol === 'ETH' ? '222.4B' : '15.6B',
-          volume24h: item.volume24h,
-          change24h: item.change24h,
-          category
-        };
-      });
+      coins = Object.keys(hlPrices)
+        .filter(symbol => !STABLECOINS.includes(symbol))
+        .map((symbol) => {
+          const item = hlPrices[symbol];
+          let category = 'Layer 1';
+          if (symbol === 'LINK') category = 'DeFi';
+          return {
+            symbol,
+            name: symbol === 'HYPE' ? 'Hyperliquid' : (symbol === 'BTC' ? 'Bitcoin' : (symbol === 'ETH' ? 'Ethereum' : symbol)),
+            marketCap: symbol === 'BTC' ? '1.24T' : symbol === 'ETH' ? '222.4B' : '15.6B',
+            volume24h: item.volume24h,
+            change24h: item.change24h,
+            category
+          };
+        });
     }
 
     return { coins };

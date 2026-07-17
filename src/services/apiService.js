@@ -6,31 +6,40 @@ const ALTERNATIVE_BASE = import.meta.env.VITE_ALTERNATIVE_API_URL || 'https://ap
 const HYPERLIQUID_BASE = import.meta.env.VITE_HYPERLIQUID_API_URL || 'https://api.hyperliquid.xyz';
 const NEWS_API_URL = import.meta.env.VITE_NEWS_API_URL || 'https://api.rss2json.com/v1/api.json?rss_url=https://cointelegraph.com/rss';
 
-// Mapping top 10 major coin symbols to CoinGecko API IDs
-const COIN_MAP = {
-  'BTC': 'bitcoin',
-  'ETH': 'ethereum',
-  'BNB': 'binancecoin',
-  'SOL': 'solana',
-  'XRP': 'ripple',
-  'ADA': 'cardano',
-  'DOGE': 'dogecoin',
-  'SHIB': 'shiba-inu',
-  'DOT': 'polkadot',
-  'AVAX': 'avalanche-2'
-};
+// Hardcoded fallback list of top 10 major coins by market cap
+const FALLBACK_TOP10 = [
+  { symbol: 'BTC', name: 'Bitcoin', id: 'bitcoin' },
+  { symbol: 'ETH', name: 'Ethereum', id: 'ethereum' },
+  { symbol: 'BNB', name: 'BNB', id: 'binancecoin' },
+  { symbol: 'SOL', name: 'Solana', id: 'solana' },
+  { symbol: 'XRP', name: 'Ripple', id: 'ripple' },
+  { symbol: 'ADA', name: 'Cardano', id: 'cardano' },
+  { symbol: 'DOGE', name: 'Dogecoin', id: 'dogecoin' },
+  { symbol: 'SHIB', name: 'Shiba Inu', id: 'shiba-inu' },
+  { symbol: 'DOT', name: 'Polkadot', id: 'polkadot' },
+  { symbol: 'AVAX', name: 'Avalanche', id: 'avalanche-2' }
+];
 
-const COIN_NAMES = {
-  'BTC': 'Bitcoin',
-  'ETH': 'Ethereum',
-  'BNB': 'BNB',
-  'SOL': 'Solana',
-  'XRP': 'Ripple',
-  'ADA': 'Cardano',
-  'DOGE': 'Dogecoin',
-  'SHIB': 'Shiba Inu',
-  'DOT': 'Polkadot',
-  'AVAX': 'Avalanche'
+let cachedCoins = [...FALLBACK_TOP10];
+
+// Dynamic helper to fetch the actual top 10 coins from CoinGecko
+const getCoinsList = async () => {
+  try {
+    const res = await fetch(`${COINGECKO_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=10&page=1`);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        cachedCoins = data.map(c => ({
+          symbol: c.symbol.toUpperCase(),
+          name: c.name,
+          id: c.id
+        }));
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to fetch dynamic top 10 coins, using fallback list:', e);
+  }
+  return cachedCoins;
 };
 
 // Helper to determine sentiment and related coins from title/desc
@@ -119,10 +128,13 @@ const fetchHyperliquidPrices = async () => {
 export const apiService = {
   // 1. Get Overview Data (combined tickers, charts, news, feargreed)
   async getOverviewData() {
+    const coins = await getCoinsList();
+    const ids = coins.map(c => c.id).join(',');
+
     let cgData = null;
     try {
       const cgRes = await fetch(
-        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc&sparkline=true`
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&sparkline=true`
       );
       if (cgRes.ok) {
         cgData = await cgRes.json();
@@ -131,7 +143,6 @@ export const apiService = {
       console.warn('CoinGecko overview fetch failed, will use Hyperliquid fallback:', err);
     }
 
-    // Fetch Hyperliquid prices as fallback/supplement
     const hlPrices = await fetchHyperliquidPrices();
 
     // Alternative.me for Fear & Greed Index
@@ -173,19 +184,19 @@ export const apiService = {
     }
 
     // Map Tickers
-    const tickers = Object.keys(COIN_MAP).map(symbol => {
-      const match = cgData?.find(c => c.id === COIN_MAP[symbol]);
+    const tickers = coins.map(c => {
+      const match = cgData?.find(item => item.id === c.id);
       let price = match ? match.current_price : 0;
       let change24h = match ? (match.price_change_percentage_24h_in_currency || match.price_change_percentage_24h || 0) : 0;
 
-      if (price === 0 && hlPrices[symbol]) {
-        price = hlPrices[symbol].price;
-        change24h = hlPrices[symbol].change24h;
+      if (price === 0 && hlPrices[c.symbol]) {
+        price = hlPrices[c.symbol].price;
+        change24h = hlPrices[c.symbol].change24h;
       }
 
       return {
-        symbol,
-        name: match ? match.name : (COIN_NAMES[symbol] || symbol),
+        symbol: c.symbol,
+        name: c.name,
         price,
         change24h
       };
@@ -229,7 +240,7 @@ export const apiService = {
 
     const miniCharts = ['BTC', 'ETH'].map(symbol => {
       let points = symbol === 'BTC' ? btcPoints : ethPoints;
-      const match = cgData?.find(c => c.id === COIN_MAP[symbol]);
+      const match = cgData?.find(c => c.symbol.toUpperCase() === symbol);
       if (match && match.sparkline_in_7d && match.sparkline_in_7d.price) {
         const prices = match.sparkline_in_7d.price;
         const step = Math.max(1, Math.floor(prices.length / 8));
@@ -254,10 +265,13 @@ export const apiService = {
 
   // 2. Get Watchlist and global market stats
   async getMarketStats() {
+    const coins = await getCoinsList();
+    const ids = coins.map(c => c.id).join(',');
+
     let cgData = null;
     try {
       const cgRes = await fetch(
-        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${Object.values(COIN_MAP).join(',')}&order=market_cap_desc`
+        `${COINGECKO_BASE}/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc`
       );
       if (cgRes.ok) {
         cgData = await cgRes.json();
@@ -268,21 +282,21 @@ export const apiService = {
 
     const hlPrices = await fetchHyperliquidPrices();
 
-    const watchlist = Object.keys(COIN_MAP).map(symbol => {
-      const match = cgData?.find(c => c.id === COIN_MAP[symbol]);
+    const watchlist = coins.map(c => {
+      const match = cgData?.find(item => item.id === c.id);
       let price = match ? match.current_price : 0;
       let change24h = match ? (match.price_change_percentage_24h || 0) : 0;
       let volume24h = match ? (match.total_volume >= 1e9 ? `${(match.total_volume / 1e9).toFixed(1)}B` : `${(match.total_volume / 1e6).toFixed(1)}M`) : '0';
 
-      if (price === 0 && hlPrices[symbol]) {
-        price = hlPrices[symbol].price;
-        change24h = hlPrices[symbol].change24h;
-        volume24h = hlPrices[symbol].volume24h;
+      if (price === 0 && hlPrices[c.symbol]) {
+        price = hlPrices[c.symbol].price;
+        change24h = hlPrices[c.symbol].change24h;
+        volume24h = hlPrices[c.symbol].volume24h;
       }
 
       return {
-        symbol,
-        name: match ? match.name : (COIN_NAMES[symbol] || symbol),
+        symbol: c.symbol,
+        name: c.name,
         price,
         change24h,
         volume24h
@@ -326,7 +340,10 @@ export const apiService = {
   // 3. Get Candlesticks data for selected coin (with Hyperliquid snapshot fallback)
   async getCandles(symbol, timeframe = '1D') {
     try {
-      const id = COIN_MAP[symbol] || 'bitcoin';
+      const coins = await getCoinsList();
+      const match = coins.find(c => c.symbol === symbol);
+      const id = match ? match.id : (symbol.toLowerCase() === 'btc' ? 'bitcoin' : symbol.toLowerCase());
+      
       const ohlcRes = await fetch(
         `${COINGECKO_BASE}/coins/${id}/ohlc?vs_currency=usd&days=1`
       );

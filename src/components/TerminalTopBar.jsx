@@ -14,7 +14,7 @@ const COIN_LIST = [
   { symbol: 'AVAX', name: 'Avalanche' }
 ];
 
-export default function TerminalTopBar({ onExit, onNavigateTab }) {
+export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef(null);
@@ -31,8 +31,10 @@ export default function TerminalTopBar({ onExit, onNavigateTab }) {
     { type: 'panel', label: '🔍 Screener', id: 'screener' }
   ];
 
+  const activeCoins = coinsList.length > 0 ? coinsList : COIN_LIST;
+
   // Combine panels and coins for search suggestions
-  const coinsOptions = COIN_LIST.map(c => ({
+  const coinsOptions = activeCoins.map(c => ({
     type: 'coin',
     label: `📈 Chart: ${c.name} (${c.symbol}/USDT)`,
     id: 'market',

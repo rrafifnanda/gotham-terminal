@@ -99,7 +99,11 @@ export default function App() {
   if (view === 'terminal') {
     return (
       <div className="terminal-app-container">
-        <TerminalTopBar onExit={handleExitTerminal} onNavigateTab={setActiveTab} />
+        <TerminalTopBar 
+          onExit={handleExitTerminal} 
+          onNavigateTab={setActiveTab} 
+          coinsList={terminalData?.tickers || []} 
+        />
         <div className="terminal-body-wrapper">
           <TerminalSideNav activeTab={activeTab} setActiveTab={setActiveTab} />
           <main className="terminal-main-panel">

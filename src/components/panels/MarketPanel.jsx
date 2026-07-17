@@ -37,7 +37,7 @@ export default function MarketPanel() {
     if (!selectedCoin) return;
     let active = true;
     const fetchCandles = async () => {
-      const data = await apiService.getCandles(selectedCoin.symbol);
+      const data = await apiService.getCandles(selectedCoin.symbol, timeframe);
       if (active) {
         setCandles(data);
       }

@@ -20,6 +20,7 @@ export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(false);
   
   const dropdownRef = useRef(null);
   const notificationRef = useRef(null);
@@ -72,13 +73,25 @@ export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }
 
     let active = true;
     const fetchAlerts = async () => {
+      setLoading(true);
       try {
         const res = await apiService.getOnchainData();
-        if (active && res && res.whaleAlerts) {
-          setNotifications(res.whaleAlerts.slice(0, 5));
+        if (active) {
+          if (res && res.whaleAlerts) {
+            setNotifications(res.whaleAlerts.slice(0, 5));
+          } else {
+            setNotifications([]);
+          }
         }
       } catch (e) {
         console.warn('Failed to fetch notifications for top bar:', e);
+        if (active) {
+          setNotifications([]);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
     };
     fetchAlerts();
@@ -169,7 +182,12 @@ export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }
             </div>
             
             <div className="notifications-list">
-              {notifications.length > 0 ? (
+              {loading ? (
+                <div className="notifications-empty">
+                  <div className="panel-loading-spinner mini"></div>
+                  <span>Syncing alert history feed...</span>
+                </div>
+              ) : notifications.length > 0 ? (
                 notifications.map((notif) => (
                   <a 
                     key={notif.id} 
@@ -189,8 +207,7 @@ export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }
                 ))
               ) : (
                 <div className="notifications-empty">
-                  <div className="panel-loading-spinner mini"></div>
-                  <span>Syncing alert history feed...</span>
+                  <span>No recent notifications found.</span>
                 </div>
               )}
             </div>

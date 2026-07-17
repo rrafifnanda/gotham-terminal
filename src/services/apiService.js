@@ -93,7 +93,8 @@ const processRssNews = (rssItems) => {
       time: new Date(item.pubDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       relatedCoins,
       sentiment,
-      desc: cleanedDesc || item.title
+      desc: cleanedDesc || item.title,
+      pubDate: item.pubDate
     };
   });
 };

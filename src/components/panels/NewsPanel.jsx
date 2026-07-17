@@ -7,16 +7,27 @@ export default function NewsPanel() {
   const [fearGreedIndex, setFearGreedIndex] = useState(null);
   const [selectedCoinFilter, setSelectedCoinFilter] = useState('ALL');
   const [selectedSentimentFilter, setSelectedSentimentFilter] = useState('ALL');
-  const [currentPage, setCurrentPage] = useState(1);
-  const articlesPerPage = 5;
+  const [visibleCount, setVisibleCount] = useState(6);
 
   useEffect(() => {
     let active = true;
     const fetchNews = async () => {
       const res = await apiService.getNewsPage();
-      if (active) {
-        setArticles(res.articles);
-        setFearGreedIndex(res.fearGreedIndex);
+      if (active && res) {
+        if (res.fearGreedIndex) {
+          setFearGreedIndex(res.fearGreedIndex);
+        }
+        if (res.articles) {
+          setArticles((prev) => {
+            if (!prev) return res.articles;
+            // Prevent duplicates when merging live updates
+            const existingIds = new Set(prev.map(a => a.id));
+            const fresh = res.articles.filter(a => !existingIds.has(a.id));
+            const merged = [...fresh, ...prev];
+            // Prepend new live articles at the top sorted chronologically
+            return merged.sort((a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime());
+          });
+        }
       }
     };
     fetchNews();
@@ -27,9 +38,9 @@ export default function NewsPanel() {
     };
   }, []);
 
-  // Reset page when filters change
+  // Reset visible count when filters change
   useEffect(() => {
-    setCurrentPage(1);
+    setVisibleCount(6);
   }, [selectedCoinFilter, selectedSentimentFilter]);
 
   if (!articles || !fearGreedIndex) {
@@ -49,10 +60,8 @@ export default function NewsPanel() {
     return matchesCoin && matchesSentiment;
   });
 
-  // Pagination slicing
-  const totalPages = Math.ceil(filteredArticles.length / articlesPerPage);
-  const startIndex = (currentPage - 1) * articlesPerPage;
-  const paginatedArticles = filteredArticles.slice(startIndex, startIndex + articlesPerPage);
+  // Infinite slice
+  const visibleArticles = filteredArticles.slice(0, visibleCount);
 
   return (
     <div className="news-panel">
@@ -108,8 +117,8 @@ export default function NewsPanel() {
 
       {/* Main Articles List */}
       <div className="news-feed-list">
-        {paginatedArticles.length > 0 ? (
-          paginatedArticles.map((article) => (
+        {visibleArticles.length > 0 ? (
+          visibleArticles.map((article) => (
             <article className="news-card-full" key={article.id}>
               <div className="news-card-header">
                 <div className="meta-left font-mono">
@@ -138,23 +147,15 @@ export default function NewsPanel() {
           </div>
         )}
 
-        {/* Pagination Controls */}
-        {totalPages > 1 && (
+        {/* Load More Button (Infinite feed triggers) */}
+        {visibleCount < filteredArticles.length && (
           <div className="news-pagination font-mono">
             <button 
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} 
-              disabled={currentPage === 1}
+              onClick={() => setVisibleCount(prev => prev + 6)} 
               className="pag-btn"
+              style={{ width: '100%', maxWidth: '240px' }}
             >
-              &lt; PREV
-            </button>
-            <span className="pag-info">PAGE {currentPage} OF {totalPages}</span>
-            <button 
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} 
-              disabled={currentPage === totalPages}
-              className="pag-btn"
-            >
-              NEXT &gt;
+              LOAD MORE SIGNALS ➔
             </button>
           </div>
         )}

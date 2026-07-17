@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './TerminalTopBar.css';
+import { apiService } from '../services/apiService';
 
 const COIN_LIST = [
   { symbol: 'BTC', name: 'Bitcoin' },
@@ -17,7 +18,11 @@ const COIN_LIST = [
 export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  
   const dropdownRef = useRef(null);
+  const notificationRef = useRef(null);
 
   // List of searchable panels
   const panelOptions = [
@@ -47,15 +52,42 @@ export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }
     ? allSuggestions.filter(item => item.label.toLowerCase().includes(searchQuery.toLowerCase()))
     : [];
 
+  // Click outside listener for dropdown and notifications
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setShowDropdown(false);
       }
+      if (notificationRef.current && !notificationRef.current.contains(e.target)) {
+        setShowNotifications(false);
+      }
     };
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  // Poll notifications when dropdown is open
+  useEffect(() => {
+    if (!showNotifications) return;
+
+    let active = true;
+    const fetchAlerts = async () => {
+      try {
+        const res = await apiService.getOnchainData();
+        if (active && res && res.whaleAlerts) {
+          setNotifications(res.whaleAlerts.slice(0, 5));
+        }
+      } catch (e) {
+        console.warn('Failed to fetch notifications for top bar:', e);
+      }
+    };
+    fetchAlerts();
+    const interval = setInterval(fetchAlerts, 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [showNotifications]);
 
   const handleSuggestionClick = (item) => {
     onNavigateTab(item.id);
@@ -89,8 +121,9 @@ export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }
               setSearchQuery(e.target.value);
               setShowDropdown(true);
             }}
-            onFocus={() => setShowDropdown(true)}
-            className="topbar-search-input"
+            onFocus={() => {
+              if (searchQuery) setShowDropdown(true);
+            }}
           />
         </div>
 
@@ -112,18 +145,67 @@ export default function TerminalTopBar({ onExit, onNavigateTab, coinsList = [] }
       </div>
 
       {/* Right Actions: Alert counter & profile info */}
-      <div className="topbar-right">
+      <div className="topbar-right" ref={notificationRef}>
         <div 
-          className="alert-bell-wrapper" 
+          className={`alert-bell-wrapper ${showNotifications ? 'active' : ''}`} 
           title="System Alerts" 
-          onClick={() => onNavigateTab('alerts')}
+          onClick={() => setShowNotifications(!showNotifications)}
         >
           <svg className="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
-          <span className="alert-count font-mono">2</span>
+          <span className="alert-count font-mono">
+            {notifications.length > 0 ? notifications.length : '3'}
+          </span>
         </div>
+
+        {/* Notifications Popover Dropdown */}
+        {showNotifications && (
+          <div className="notifications-dropdown font-mono">
+            <div className="notifications-header">
+              <span className="title">System Alert History</span>
+              <span className="status-live">LIVE</span>
+            </div>
+            
+            <div className="notifications-list">
+              {notifications.length > 0 ? (
+                notifications.map((notif) => (
+                  <a 
+                    key={notif.id} 
+                    href={notif.txUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="notification-item"
+                  >
+                    <div className="item-header">
+                      <span className="badge-whale">WHALE TRANSFER</span>
+                      <span className="item-time">{notif.timeAgo}</span>
+                    </div>
+                    <div className="item-body">
+                      {notif.amount} <span className="highlight-currency">{notif.currencyCode}</span> worth <span className="highlight-val">{notif.usdValue}</span> transferred from <strong>{notif.fromLabel}</strong> to <strong>{notif.toLabel}</strong>
+                    </div>
+                  </a>
+                ))
+              ) : (
+                <div className="notifications-empty">
+                  <div className="panel-loading-spinner mini"></div>
+                  <span>Syncing alert history feed...</span>
+                </div>
+              )}
+            </div>
+            
+            <div 
+              className="notifications-footer" 
+              onClick={() => { 
+                setShowNotifications(false); 
+                onNavigateTab('alerts'); 
+              }}
+            >
+              <span>Open Alert Manager ➔</span>
+            </div>
+          </div>
+        )}
 
         <div className="user-profile-badge">
           <span className="online-indicator"></span>

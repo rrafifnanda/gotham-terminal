@@ -125,6 +125,21 @@ const fetchHyperliquidPrices = async () => {
   return prices;
 };
 
+// Private helper to calculate relative time difference
+const getRelativeTime = (isoString) => {
+  const ms = Date.now() - new Date(isoString).getTime();
+  const mins = Math.floor(ms / 60000);
+  if (mins < 1) return 'just now';
+  if (mins === 1) return 'a minute ago';
+  if (mins < 60) return `${mins} minutes ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours === 1) return 'an hour ago';
+  if (hours < 24) return `${hours} hours ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'yesterday';
+  return `${days} days ago`;
+};
+
 export const apiService = {
   // 1. Get Overview Data (combined tickers, charts, news, feargreed)
   async getOverviewData() {
@@ -507,32 +522,18 @@ export const apiService = {
         if (Array.isArray(rawAlerts)) {
           const formatUsd = (val) => {
             const num = parseFloat(val);
-            if (isNaN(num)) return '$0';
-            if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-            if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
-            return `$${num.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+            if (isNaN(num)) return '0 USD';
+            return `${Math.round(num).toLocaleString('en-US')} USD`;
           };
 
           whaleAlerts = rawAlerts.slice(0, 15).map(item => {
             const fromTarget = item.alert_targets?.find(t => t.address_type === 'from');
             const toTarget = item.alert_targets?.find(t => t.address_type === 'to');
             
-            let direction = 'wallet_transfer';
-            let exchange = '';
+            const fromLabel = fromTarget?.label || (fromTarget?.name ? `${fromTarget.name.substring(0, 8)}` : 'Unknown');
+            const toLabel = toTarget?.label || (toTarget?.name ? `${toTarget.name.substring(0, 8)}` : 'Unknown');
             
-            const fromLabel = fromTarget?.label || '';
-            const toLabel = toTarget?.label || '';
-            
-            if (fromLabel && !toLabel) {
-              direction = 'exchange_out';
-              exchange = fromLabel.split(':')[0] || fromLabel;
-            } else if (toLabel && !fromLabel) {
-              direction = 'exchange_in';
-              exchange = toLabel.split(':')[0] || toLabel;
-            } else if (fromLabel && toLabel) {
-              direction = 'wallet_transfer';
-              exchange = toLabel.split(':')[0] || toLabel;
-            }
+            const blockchain = fromTarget?.blockchain || toTarget?.blockchain || 'ETH';
 
             // Remove trailing .00 from currency amounts if present
             let amountStr = item.second_value || '';
@@ -542,12 +543,13 @@ export const apiService = {
 
             return {
               id: item.id || Math.random(),
-              time: new Date(item.alerted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              direction,
-              amount: `${amountStr} ${item.currency?.code || 'USDT'}`,
+              timeAgo: getRelativeTime(item.alerted_at),
+              amount: amountStr,
+              currencyCode: item.currency?.code || 'USDT',
               usdValue: formatUsd(item.value),
-              exchange,
-              hash: item.transaction_id ? `${item.transaction_id.substring(0, 6)}...${item.transaction_id.substring(item.transaction_id.length - 4)}` : '0xUnknown',
+              fromLabel,
+              toLabel,
+              blockchain,
               txUrl: item.transaction_url || '#'
             };
           });
